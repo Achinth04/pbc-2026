@@ -1,5 +1,5 @@
 // Schema tables added in issues #4-7
-import { pgTable, text, real, boolean, timestamp, jsonb, index } from 'drizzle-orm/pg-core';
+import { pgTable, text, real, boolean, timestamp, jsonb, index, integer } from 'drizzle-orm/pg-core';
 
 export const markets = pgTable('markets', {
   id: text('id').primaryKey(),
@@ -51,9 +51,30 @@ export const newsMarketLinks = pgTable('news_market_links', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
+export const agentRuns = pgTable('agent_runs', {
+  id: text('id').primaryKey(),
+  status: text('status').notNull().default('running'),     // 'running' | 'completed' | 'failed'
+  startedAt: timestamp('started_at').defaultNow(),
+  completedAt: timestamp('completed_at'),
+  durationMs: integer('duration_ms'),
+  newsIngested: integer('news_ingested').default(0),
+  marketsScanned: integer('markets_scanned').default(0),
+  linksFound: integer('links_found').default(0),
+  signalsGenerated: integer('signals_generated').default(0),
+  tradesExecuted: integer('trades_executed').default(0),
+  totalEdge: real('total_edge'),
+  aiTokensUsed: integer('ai_tokens_used').default(0),
+  aiCallsMade: integer('ai_calls_made').default(0),
+  errors: jsonb('errors'),                                 // string[]
+  runLog: jsonb('run_log'),                                // full structured log
+}, (t) => [
+  index('runs_started_idx').on(t.startedAt),
+  index('runs_status_idx').on(t.status),
+]);
+
 export const tradeSignals = pgTable('trade_signals', {
   id: text('id').primaryKey(),
-  agentRunId: text('agent_run_id'),                    // plain text; FK to agent_runs added later
+  agentRunId: text('agent_run_id').references(() => agentRuns.id),
   marketId: text('market_id').notNull().references(() => markets.id),
   triggerArticleId: text('trigger_article_id').references(() => newsArticles.id),
   marketPrice: real('market_price').notNull(),
@@ -113,5 +134,24 @@ export const positions = pgTable('positions', {
   unrealizedPnl: real('unrealized_pnl'),
   status: text('status').notNull().default('open'),    // 'open' | 'settled'
   createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const agentConfig = pgTable('agent_config', {
+  id: text('id').primaryKey().default('default'),          // singleton row
+  mode: text('mode').notNull().default('paper'),           // 'paper' | 'live'
+  bankroll: real('bankroll').notNull().default(1000),
+  initialBankroll: real('initial_bankroll').notNull().default(1000),
+  maxBetSize: real('max_bet_size').notNull().default(50),
+  minBetSize: real('min_bet_size').notNull().default(5),
+  minEdge: real('min_edge').notNull().default(0.05),
+  minConfidence: real('min_confidence').notNull().default(0.4),
+  kellyMultiplier: real('kelly_multiplier').notNull().default(0.5),
+  maxPositions: integer('max_positions').notNull().default(10),
+  maxExposurePct: real('max_exposure_pct').notNull().default(0.3),
+  categoriesFilter: jsonb('categories_filter'),            // string[] | null (null = all)
+  newsKeywords: jsonb('news_keywords'),                    // extra keywords for NewsAPI
+  polymarketPrivateKey: text('polymarket_private_key'),    // encrypted, live mode only
+  polymarketProfileAddress: text('polymarket_profile_address'),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
