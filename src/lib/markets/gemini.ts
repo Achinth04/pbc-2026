@@ -32,7 +32,8 @@ export interface GeminiEvent {
 }
 
 export interface GeminiEventsResponse {
-  events: GeminiEvent[];
+  data: GeminiEvent[];
+  pagination: { limit: number; offset: number; total: number };
 }
 
 export interface GeminiOrderbook {
@@ -49,7 +50,7 @@ export interface GeminiTicker {
 
 export interface GeminiTickerV2 {
   symbol: string;
-  open: { day: string };
+  open: string;
   high: string;
   low: string;
   close: string;
