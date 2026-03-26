@@ -1,20 +1,10 @@
 import type { GeminiEvent, GeminiContract } from './gemini';
 import { fetchGeminiOrderbook } from './gemini';
+import type { NormalizedMarket } from './types';
 
-export interface NormalizedMarket {
-  id: string;                  // Gemini instrumentSymbol
-  source: 'gemini';
-  question: string;
-  category: string | null;
-  endDate: Date | null;
-  liquidity: number | null;
-  bestBid: number | null;
-  bestAsk: number | null;
-  midPrice: number | null;
-  spread: number | null;
-  impliedProb: number | null;
-  rawData: object;
-}
+export type { NormalizedMarket };
+
+// ── Gemini normalization ────────────────────────────────────────────────────
 
 export async function normalizeGeminiEvent(
   event: GeminiEvent,
