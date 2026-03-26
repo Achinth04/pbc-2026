@@ -11,23 +11,23 @@ export interface PolymarketMarket {
   slug: string;
   resolutionSource: string;
   endDateIso: string;
-  category: string;
+  category: string | null;
   active: boolean;
   closed: boolean;
   archived: boolean;
-  clobTokenIds: string;     // JSON string: "[yesTokenId, noTokenId]"
+  clobTokenIds: string;         // JSON string: "[yesTokenId, noTokenId]"
   negRisk: boolean;
-  minimum_order_size: string;
-  minimum_tick_size: string;
-  outcomePrices: string;    // JSON string: '["0.65", "0.35"]' YES/NO
+  orderMinSize: number;         // minimum order size in USD
+  orderPriceMinTickSize: number; // minimum price tick (e.g. 0.001)
+  outcomePrices: string;        // JSON string: '["0.65", "0.35"]' YES/NO
   volume: string;
   liquidity: string;
   image: string;
-  // Pre-computed price fields from Gamma API
-  bestBid: string | null;
-  bestAsk: string | null;
-  spread: string | null;
-  lastTradePrice: string | null;
+  // Pre-computed price fields from Gamma API (numbers, not strings)
+  bestBid: number | null;
+  bestAsk: number | null;
+  spread: number | null;
+  lastTradePrice: number | null;
 }
 
 export interface PolymarketMarketsParams {
