@@ -15,11 +15,11 @@ export interface PolymarketMarket {
   active: boolean;
   closed: boolean;
   archived: boolean;
-  clobTokenIds: string[];   // [yesTokenId, noTokenId]
+  clobTokenIds: string;     // JSON string: "[yesTokenId, noTokenId]"
   negRisk: boolean;
   minimum_order_size: string;
   minimum_tick_size: string;
-  outcomePrices: string[];  // ["0.65", "0.35"] YES/NO
+  outcomePrices: string;    // JSON string: '["0.65", "0.35"]' YES/NO
   volume: string;
   liquidity: string;
   image: string;
@@ -56,20 +56,19 @@ export async function fetchActiveMarkets(
 export async function fetchMarketByCondition(
   conditionId: string,
 ): Promise<PolymarketMarket | null> {
-  const res = await axios.get(`${GAMMA}/markets`, {
-    params: { condition_ids: [conditionId] },
-  });
+  const res = await axios.get(`${GAMMA}/markets?condition_ids=${encodeURIComponent(conditionId)}`);
   const markets: PolymarketMarket[] = res.data;
   return markets[0] ?? null;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-// Parse outcomePrices strings to { yes, no } floats
+// Parse outcomePrices JSON string to { yes, no } floats
 export function parseOutcomePrices(market: PolymarketMarket): {
   yes: number;
   no: number;
 } {
-  const [yes, no] = market.outcomePrices.map(parseFloat);
+  const prices: string[] = JSON.parse(market.outcomePrices);
+  const [yes, no] = prices.map(parseFloat);
   return { yes: yes ?? 0, no: no ?? 0 };
 }
