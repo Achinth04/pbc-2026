@@ -11,7 +11,8 @@ export interface PolymarketMarket {
   slug: string;
   resolutionSource: string;
   endDateIso: string;
-  category: string | null;
+  category: string | null;   // not returned by /markets — use events[0].category instead
+  events: Array<{ category: string | null }>;
   active: boolean;
   closed: boolean;
   archived: boolean;
@@ -45,6 +46,8 @@ export async function fetchActiveMarkets(
   const res = await axios.get(`${GAMMA}/markets`, {
     params: {
       closed: params?.closed ?? false,
+      order: 'volume24hr',
+      ascending: false,
       ...(params?.limit !== undefined && { limit: params.limit }),
       ...(params?.offset !== undefined && { offset: params.offset }),
     },

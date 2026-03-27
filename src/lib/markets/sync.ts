@@ -45,6 +45,27 @@ export async function normalizeGeminiEvent(
   };
 }
 
+// ── Polymarket category inference ────────────────────────────────────────────
+// Gamma API returns no category field — derive from slug + question keywords.
+
+const CATEGORY_RULES: Array<{ keywords: RegExp; category: string }> = [
+  { keywords: /bitcoin|btc|ethereum|eth|solana|sol|crypto|defi|nft|xrp|doge|altcoin|stablecoin|blockchain/i, category: 'Crypto' },
+  { keywords: /trump|biden|harris|election|president|congress|senate|democrat|republican|vote|ballot|governor|mayor|parliament|minister|legislation|policy|tariff|sanction/i, category: 'Politics' },
+  { keywords: /nba|nfl|nhl|mlb|fifa|soccer|football|basketball|tennis|golf|formula|f1|world.?cup|super.?bowl|championship|playoffs|olympic|league|tournament|match|game\b/i, category: 'Sports' },
+  { keywords: /oscar|grammy|emmy|movie|film|album|artist|music|song|netflix|spotify|box.?office|celebrity|award/i, category: 'Entertainment' },
+  { keywords: /fed|federal.?reserve|interest.?rate|inflation|gdp|recession|s&p|nasdaq|dow|stock|ipo|merger|acquisition|earnings/i, category: 'Finance' },
+  { keywords: /war|ceasefire|military|nato|russia|ukraine|china|taiwan|israel|gaza|iran|nuclear|sanction|conflict/i, category: 'World Events' },
+  { keywords: /nasa|spacex|rocket|launch|ai\b|openai|gpt|llm|apple|google|microsoft|tech|software|hardware/i, category: 'Science & Tech' },
+];
+
+function inferPolymarketCategory(slug: string, question: string): string | null {
+  const text = `${slug} ${question}`;
+  for (const rule of CATEGORY_RULES) {
+    if (rule.keywords.test(text)) return rule.category;
+  }
+  return null;
+}
+
 // ── Polymarket normalization ─────────────────────────────────────────────────
 
 export function normalizePolymarketMarket(market: PolymarketMarket): NormalizedMarket {
@@ -58,7 +79,7 @@ export function normalizePolymarketMarket(market: PolymarketMarket): NormalizedM
     id: market.conditionId,
     source: 'polymarket' as const,
     question: market.question,
-    category: market.category ?? null,
+    category: market.events?.[0]?.category ?? inferPolymarketCategory(market.slug, market.question),
     endDate: market.endDateIso ? new Date(market.endDateIso) : null,
     liquidity: parseFloat(market.liquidity) || null,
     bestBid,
@@ -76,12 +97,15 @@ export function normalizePolymarketMarkets(markets: PolymarketMarket[]): Normali
     .map(normalizePolymarketMarket);
 }
 
-export async function normalizeGeminiEvents(events: GeminiEvent[]): Promise<NormalizedMarket[]> {
+export async function normalizeGeminiEvents(events: GeminiEvent[], maxContractsPerEvent = 3): Promise<NormalizedMarket[]> {
   const results: NormalizedMarket[] = [];
   for (const event of events) {
+    let count = 0;
     for (const contract of event.contracts) {
+      if (count >= maxContractsPerEvent) break;
       try {
         results.push(await normalizeGeminiEvent(event, contract));
+        count++;
       } catch (err) {
         console.error(`Failed to normalize ${contract.instrumentSymbol}:`, err);
       }

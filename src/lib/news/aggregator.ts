@@ -17,11 +17,17 @@ export function makeArticleId(url: string): string {
   return createHash('md5').update(url).digest('hex');
 }
 
+function stripHtml(text: string | null): string | null {
+  if (!text) return null;
+  const stripped = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return stripped || null;
+}
+
 export async function ingestNews(): Promise<number> {
   const articles: RawArticle[] = [];
 
-  // Fetch first 3 categories from NewsAPI (stay under 100/day limit)
-  for (const category of NEWS_CATEGORIES.slice(0, 3)) {
+  // Fetch all categories from NewsAPI
+  for (const category of NEWS_CATEGORIES) {
     try {
       const results = await fetchTopHeadlines({ category, pageSize: 10 });
       for (const a of results) {
@@ -63,8 +69,8 @@ export async function ingestNews(): Promise<number> {
         .values({
           id: makeArticleId(article.url),
           title: article.title,
-          description: article.description,
-          content: article.content,
+          description: stripHtml(article.description),
+          content: stripHtml(article.content),
           url: article.url,
           source: article.source,
           publishedAt: new Date(article.publishedAt),
