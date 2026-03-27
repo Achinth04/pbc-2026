@@ -1,5 +1,7 @@
+import { ClobClient, Side, OrderType, Chain } from '@polymarket/clob-client';
+import { ethers } from 'ethers';
 import { db } from '@/lib/db';
-import { trades, positions, agentConfig } from '@/lib/schema';
+import { trades, positions, agentConfig, markets } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 
@@ -71,6 +73,75 @@ async function upsertPosition(params: TradeParams, shares: number): Promise<void
   }
 }
 
+// Execute a live trade via Polymarket CLOB client (uses real USDC on Polygon)
+export async function executeLiveTrade(params: TradeParams): Promise<TradeResult> {
+  const privateKey = process.env.POLYMARKET_PRIVATE_KEY;
+  if (!privateKey) {
+    throw new Error('POLYMARKET_PRIVATE_KEY env var is not set');
+  }
+
+  // ethers v6 Wallet — adapt to ClobSigner interface (which expects ethers v5 _signTypedData)
+  const wallet = new ethers.Wallet(privateKey);
+  const signer = {
+    _signTypedData: (domain: Record<string, unknown>, types: Record<string, unknown>, value: Record<string, unknown>) =>
+      wallet.signTypedData(domain as Parameters<typeof wallet.signTypedData>[0], types as Parameters<typeof wallet.signTypedData>[1], value),
+    getAddress: () => wallet.getAddress(),
+  };
+
+  // Derive L2 API credentials from the wallet (creates or reuses existing key)
+  const initClient = new ClobClient('https://clob.polymarket.com', Chain.POLYGON, signer as never);
+  const creds = await initClient.createOrDeriveApiKey();
+
+  const clobClient = new ClobClient('https://clob.polymarket.com', Chain.POLYGON, signer as never, creds);
+
+  // Resolve CLOB tokenID from stored rawData
+  const market = await db.query.markets.findFirst({ where: eq(markets.id, params.marketId) });
+  const rawData = market?.rawData as { clobTokenIds?: string } | null;
+  const tokenIds: string[] = rawData?.clobTokenIds ? JSON.parse(rawData.clobTokenIds) : [];
+  const tokenID = params.direction === 'YES' ? tokenIds[0] : tokenIds[1];
+  if (!tokenID) {
+    throw new Error(`No CLOB token ID for market ${params.marketId} direction ${params.direction}`);
+  }
+
+  // Build and submit market order (FOK — fill or kill, standard for market orders)
+  let orderResponse: { orderID: string; success: boolean; errorMsg?: string };
+  try {
+    const signedOrder = await clobClient.createMarketOrder({
+      tokenID,
+      side: Side.BUY,
+      amount: params.size,
+    });
+    orderResponse = await clobClient.postOrder(signedOrder, OrderType.FOK);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { tradeId: randomUUID(), mode: 'live', success: false, error: `CLOB order failed: ${msg}` };
+  }
+
+  if (!orderResponse.success) {
+    return { tradeId: randomUUID(), mode: 'live', success: false, error: `CLOB rejected order: ${orderResponse.errorMsg}` };
+  }
+
+  const tradeId = randomUUID();
+  const shares = params.price > 0 ? params.size / params.price : 0;
+
+  await db.insert(trades).values({
+    id: tradeId,
+    signalId: params.signalId,
+    marketId: params.marketId,
+    mode: 'live',
+    side: params.direction,
+    sizeUsd: params.size,
+    entryPrice: params.price,
+    shares,
+    polymarketOrderId: orderResponse.orderID,
+    status: 'open',
+  });
+
+  await upsertPosition(params, shares);
+
+  return { tradeId, mode: 'live', success: true, polymarketOrderId: orderResponse.orderID };
+}
+
 // Route to paper or live based on config
 export async function executeTrade(params: TradeParams): Promise<TradeResult> {
   const config = await db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') });
@@ -79,7 +150,6 @@ export async function executeTrade(params: TradeParams): Promise<TradeResult> {
   if (mode === 'paper') {
     return executePaperTrade(params);
   } else {
-    // Live mode implemented in #26
-    throw new Error('Live trading not yet implemented — see issue #26');
+    return executeLiveTrade(params);
   }
 }
