@@ -11,7 +11,8 @@ export interface PolymarketMarket {
   slug: string;
   resolutionSource: string;
   endDateIso: string;
-  category: string | null;
+  category: string | null;   // not returned by /markets — use events[0].category instead
+  events: Array<{ category: string | null }>;
   active: boolean;
   closed: boolean;
   archived: boolean;

@@ -79,7 +79,7 @@ export function normalizePolymarketMarket(market: PolymarketMarket): NormalizedM
     id: market.conditionId,
     source: 'polymarket' as const,
     question: market.question,
-    category: market.category ?? inferPolymarketCategory(market.slug, market.question),
+    category: market.events?.[0]?.category ?? inferPolymarketCategory(market.slug, market.question),
     endDate: market.endDateIso ? new Date(market.endDateIso) : null,
     liquidity: parseFloat(market.liquidity) || null,
     bestBid,
