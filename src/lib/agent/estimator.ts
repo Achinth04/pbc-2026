@@ -10,7 +10,7 @@ export type MarketEstimate = MarketWithNews & {
 // Step 2: For each matched market, estimate probability
 export async function estimateAllProbabilities(
   matches: MarketWithNews[],
-  maxCalls = 5  // Stay under Gemini free tier: 15 RPM
+  maxCalls = 15  // Paid plan: high RPM limit
 ): Promise<MarketEstimate[]> {
   const toProcess = matches.slice(0, maxCalls);
   const results: MarketEstimate[] = [];
@@ -31,8 +31,8 @@ export async function estimateAllProbabilities(
         reasoning: estimate.reasoning,
       });
 
-      // Rate limit: ~4 seconds between calls to stay under 15 RPM
-      await new Promise(r => setTimeout(r, 4000));
+      // Small delay to avoid burst throttling
+      await new Promise(r => setTimeout(r, 500));
     } catch (err) {
       console.error(`AI estimation failed for ${match.market.id}:`, err);
     }

@@ -24,14 +24,15 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
     // STEP 1: Ingest news
     const newsCount = await ingestNews();
 
-    // STEP 2: Fetch markets from Gemini + Polymarket
+    // STEP 2: Fetch markets from Gemini (analytics) + Polymarket (trading)
+    // Gemini PM has no execution API — markets stored for analytics/dashboard only.
+    // All matching, signals, and trades use Polymarket markets exclusively.
     const [geminiEvents, newlyListed, polymarkets] = await Promise.allSettled([
       fetchGeminiEvents(),
       fetchNewlyListed(),
-      fetchActiveMarkets({ limit: 100 }),
+      fetchActiveMarkets({ limit: 200 }),
     ]);
 
-    // Cap each source independently so Polymarket always gets slots (Gemini can return 600+ contracts)
     const geminiMarkets: NormalizedMarket[] = [];
     if (geminiEvents.status === 'fulfilled') {
       geminiMarkets.push(...await normalizeGeminiEvents(geminiEvents.value.data));
@@ -42,9 +43,10 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
     const polyMarkets: NormalizedMarket[] =
       polymarkets.status === 'fulfilled' ? normalizePolymarketMarkets(polymarkets.value) : [];
 
+    // All markets go into DB (Gemini for analytics, Polymarket for trading)
     const normalizedMarkets: NormalizedMarket[] = [
       ...geminiMarkets.slice(0, 100),
-      ...polyMarkets.slice(0, 100),
+      ...polyMarkets,
     ];
 
     // STEP 3: Upsert markets to DB
@@ -65,7 +67,7 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
     // STEP 4: Fetch unprocessed news from DB
     const unprocessedNews = await db.query.newsArticles.findMany({
       where: eq(newsArticles.processed, false),
-      limit: 50,
+      limit: 100,
     });
 
     const newsItems = unprocessedNews.map(n => ({
@@ -74,8 +76,8 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
       description: n.description,
     }));
 
-    // STEP 5: AI match news to markets
-    const matches = await matchNewsToMarketsInBatch(newsItems, normalizedMarkets.slice(0, 50));
+    // STEP 5: AI match news to Polymarket markets only (Gemini has no execution API)
+    const matches = await matchNewsToMarketsInBatch(newsItems, polyMarkets);
 
     // STEP 6: Save news-market links
     for (const match of matches) {

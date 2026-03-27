@@ -26,8 +26,8 @@ function stripHtml(text: string | null): string | null {
 export async function ingestNews(): Promise<number> {
   const articles: RawArticle[] = [];
 
-  // Fetch first 3 categories from NewsAPI (stay under 100/day limit)
-  for (const category of NEWS_CATEGORIES.slice(0, 3)) {
+  // Fetch all categories from NewsAPI
+  for (const category of NEWS_CATEGORIES) {
     try {
       const results = await fetchTopHeadlines({ category, pageSize: 10 });
       for (const a of results) {
