@@ -3,7 +3,7 @@ import { runAgentCycle } from '@/lib/agent/core';
 
 export const maxDuration = 500; // ~8 minute timeout — pipeline takes 5min+ after optimization
 
-export async function POST(request: Request) {
+export async function GET(request: Request) {
   // Verify Vercel cron secret to prevent unauthorized triggers
   const authHeader = request.headers.get('authorization');
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
