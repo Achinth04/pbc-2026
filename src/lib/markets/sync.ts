@@ -1,5 +1,7 @@
 import type { GeminiEvent, GeminiContract } from './gemini';
 import { fetchGeminiOrderbook } from './gemini';
+import type { PolymarketMarket } from './polymarket';
+import { parseOutcomePrices } from './polymarket';
 import type { NormalizedMarket } from './types';
 
 export type { NormalizedMarket };
@@ -41,6 +43,37 @@ export async function normalizeGeminiEvent(
     impliedProb: midPrice,
     rawData: { event, contract },
   };
+}
+
+// ── Polymarket normalization ─────────────────────────────────────────────────
+
+export function normalizePolymarketMarket(market: PolymarketMarket): NormalizedMarket {
+  const prices = parseOutcomePrices(market);
+  const bestBid = market.bestBid ?? prices.yes - 0.01;
+  const bestAsk = market.bestAsk ?? prices.yes + 0.01;
+  const spread = market.spread ?? bestAsk - bestBid;
+  const midPrice = (bestBid + bestAsk) / 2;
+
+  return {
+    id: market.conditionId,
+    source: 'polymarket' as const,
+    question: market.question,
+    category: market.category,
+    endDate: market.endDateIso ? new Date(market.endDateIso) : null,
+    liquidity: parseFloat(market.liquidity) || null,
+    bestBid,
+    bestAsk,
+    midPrice,
+    spread,
+    impliedProb: midPrice,
+    rawData: market,
+  };
+}
+
+export function normalizePolymarketMarkets(markets: PolymarketMarket[]): NormalizedMarket[] {
+  return markets
+    .filter(m => m.active && !m.closed && !m.archived)
+    .map(normalizePolymarketMarket);
 }
 
 export async function normalizeGeminiEvents(events: GeminiEvent[]): Promise<NormalizedMarket[]> {
