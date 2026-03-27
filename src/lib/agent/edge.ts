@@ -13,7 +13,7 @@ export interface EdgeResult {
   edge: number;           // p_adjusted - p_market (for the favorable direction)
   kellyFraction: number;  // Optimal bet fraction f* = (q - p) / (1 - p)
   recommendedBet: number; // Actual dollar amount after risk guards
-  direction: 'yes' | 'no';
+  direction: 'YES' | 'NO';
   action: 'buy' | 'skip' | 'blocked';
   blockReason?: string;
 }
@@ -43,11 +43,11 @@ export async function scoreEdge(input: EdgeInput, bankroll: number): Promise<Edg
   const kellyMult = config?.kellyMultiplier ?? 0.5;
 
   const pAdjusted = calculateAdjustedProb(input);
-  const direction: 'yes' | 'no' = pAdjusted > input.marketProbability ? 'yes' : 'no';
+  const direction: 'YES' | 'NO' = pAdjusted > input.marketProbability ? 'YES' : 'NO';
 
   // Normalize so we always compute edge for the favorable direction
-  const pFinal = direction === 'yes' ? pAdjusted : 1 - pAdjusted;
-  const pMarket = direction === 'yes' ? input.marketProbability : 1 - input.marketProbability;
+  const pFinal = direction === 'YES' ? pAdjusted : 1 - pAdjusted;
+  const pMarket = direction === 'YES' ? input.marketProbability : 1 - input.marketProbability;
   const edge = pFinal - pMarket;
 
   const kellyFraction = calculateKelly(pFinal, pMarket);
