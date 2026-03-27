@@ -80,11 +80,13 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
     // STEP 6: Save news-market links
     for (const match of matches) {
       for (const newsId of match.newsIds) {
+        const rel = match.newsRelevance.get(newsId);
         await db.insert(newsMarketLinks).values({
           id: randomUUID(),
           newsId,
           marketId: match.market.id,
-          relevanceScore: 0.7,
+          relevanceScore: rel?.relevanceScore ?? 0.5,
+          aiReasoning: rel?.reasoning ?? null,
           createdAt: new Date(),
         }).onConflictDoNothing();
       }
