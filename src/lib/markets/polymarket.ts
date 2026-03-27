@@ -46,6 +46,8 @@ export async function fetchActiveMarkets(
   const res = await axios.get(`${GAMMA}/markets`, {
     params: {
       closed: params?.closed ?? false,
+      order: 'volume24hr',
+      ascending: false,
       ...(params?.limit !== undefined && { limit: params.limit }),
       ...(params?.offset !== undefined && { offset: params.offset }),
     },
