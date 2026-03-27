@@ -31,19 +31,24 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
       fetchActiveMarkets({ limit: 100 }),
     ]);
 
-    const normalizedMarkets: NormalizedMarket[] = [];
+    // Cap each source independently so Polymarket always gets slots (Gemini can return 600+ contracts)
+    const geminiMarkets: NormalizedMarket[] = [];
     if (geminiEvents.status === 'fulfilled') {
-      normalizedMarkets.push(...await normalizeGeminiEvents(geminiEvents.value.data));
+      geminiMarkets.push(...await normalizeGeminiEvents(geminiEvents.value.data));
     }
     if (newlyListed.status === 'fulfilled') {
-      normalizedMarkets.push(...await normalizeGeminiEvents(newlyListed.value.data));
+      geminiMarkets.push(...await normalizeGeminiEvents(newlyListed.value.data));
     }
-    if (polymarkets.status === 'fulfilled') {
-      normalizedMarkets.push(...normalizePolymarketMarkets(polymarkets.value));
-    }
+    const polyMarkets: NormalizedMarket[] =
+      polymarkets.status === 'fulfilled' ? normalizePolymarketMarkets(polymarkets.value) : [];
+
+    const normalizedMarkets: NormalizedMarket[] = [
+      ...geminiMarkets.slice(0, 100),
+      ...polyMarkets.slice(0, 100),
+    ];
 
     // STEP 3: Upsert markets to DB
-    for (const market of normalizedMarkets.slice(0, 200)) {
+    for (const market of normalizedMarkets) {
       await db.insert(markets).values({
         id: market.id,
         source: market.source,
