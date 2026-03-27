@@ -1,5 +1,6 @@
 // Schema tables added in issues #4-7
 import { pgTable, text, real, boolean, timestamp, jsonb, index, integer } from 'drizzle-orm/pg-core';
+import { relations } from 'drizzle-orm';
 
 export const markets = pgTable('markets', {
   id: text('id').primaryKey(),
@@ -136,6 +137,10 @@ export const positions = pgTable('positions', {
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
+
+export const positionsRelations = relations(positions, ({ one }) => ({
+  market: one(markets, { fields: [positions.marketId], references: [markets.id] }),
+}));
 
 export const agentConfig = pgTable('agent_config', {
   id: text('id').primaryKey().default('default'),          // singleton row
