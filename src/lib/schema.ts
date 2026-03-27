@@ -142,6 +142,10 @@ export const positionsRelations = relations(positions, ({ one }) => ({
   market: one(markets, { fields: [positions.marketId], references: [markets.id] }),
 }));
 
+export const tradeSignalsRelations = relations(tradeSignals, ({ one }) => ({
+  market: one(markets, { fields: [tradeSignals.marketId], references: [markets.id] }),
+}));
+
 export const agentConfig = pgTable('agent_config', {
   id: text('id').primaryKey().default('default'),          // singleton row
   mode: text('mode').notNull().default('paper'),           // 'paper' | 'live'
