@@ -59,7 +59,7 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
         active: true,
         rawData: market.rawData,
         updatedAt: new Date(),
-      }).onConflictDoUpdate({ target: markets.id, set: { updatedAt: new Date(), active: true } });
+      }).onConflictDoUpdate({ target: markets.id, set: { updatedAt: new Date(), active: true, category: market.category, liquidity: market.liquidity } });
     }
 
     // STEP 4: Fetch unprocessed news from DB
