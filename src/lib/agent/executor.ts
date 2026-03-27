@@ -104,12 +104,22 @@ export async function executeLiveTrade(params: TradeParams): Promise<TradeResult
   }
 
   // Build and submit market order (FOK — fill or kill, standard for market orders)
-  const signedOrder = await clobClient.createMarketOrder({
-    tokenID,
-    side: Side.BUY,
-    amount: params.size,
-  });
-  const orderResponse = await clobClient.postOrder(signedOrder, OrderType.FOK);
+  let orderResponse: { orderID: string; success: boolean; errorMsg?: string };
+  try {
+    const signedOrder = await clobClient.createMarketOrder({
+      tokenID,
+      side: Side.BUY,
+      amount: params.size,
+    });
+    orderResponse = await clobClient.postOrder(signedOrder, OrderType.FOK);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { tradeId: randomUUID(), mode: 'live', success: false, error: `CLOB order failed: ${msg}` };
+  }
+
+  if (!orderResponse.success) {
+    return { tradeId: randomUUID(), mode: 'live', success: false, error: `CLOB rejected order: ${orderResponse.errorMsg}` };
+  }
 
   const tradeId = randomUUID();
   const shares = params.price > 0 ? params.size / params.price : 0;
