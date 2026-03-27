@@ -3,6 +3,17 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
+// Gemini sometimes embeds literal control characters in JSON string values.
+// Escape them so JSON.parse doesn't throw "Bad control character".
+function safeParseJson<T>(text: string): T {
+  const stripped = text.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
+  // Escape ALL control chars except \t \n \r which are valid JSON whitespace
+  const sanitized = stripped.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, c =>
+    `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
+  );
+  return JSON.parse(sanitized) as T;
+}
+
 // PROMPT 1: Match news articles to relevant markets
 export async function matchNewsToMarkets(params: {
   newsHeadlines: string[];   // Array of headline strings
@@ -21,9 +32,7 @@ Response format (JSON only, no markdown):
 [{"newsIndex": 0, "marketIndex": 2, "relevanceScore": 0.85, "reasoning": "..."}]`;
 
   const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
-  const jsonText = text.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
-  return JSON.parse(jsonText);
+  return safeParseJson(result.response.text().trim());
 }
 
 // PROMPT 2: Estimate probability for a specific market given news context
@@ -51,9 +60,7 @@ Response format (JSON only, no markdown):
 Where probability is 0.0-1.0 and confidence is 0.0-1.0 (how certain you are in your estimate).`;
 
   const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
-  const jsonText = text.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
-  return JSON.parse(jsonText);
+  return safeParseJson(result.response.text().trim());
 }
 
 // PROMPT 3: Generate narrative summary for backtest report
