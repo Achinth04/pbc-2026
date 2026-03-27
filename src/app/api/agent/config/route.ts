@@ -4,6 +4,11 @@ import { agentConfig } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+export async function GET() {
+  const config = await db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') });
+  return NextResponse.json(config ?? {});
+}
+
 const ConfigSchema = z.object({
   mode: z.enum(['paper', 'live']).optional(),
   minEdge: z.number().min(0).max(1).optional(),

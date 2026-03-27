@@ -41,7 +41,8 @@ export async function ingestNews(): Promise<number> {
         });
       }
     } catch (err) {
-      console.error(`NewsAPI fetch failed for category "${category}":`, err);
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`NewsAPI fetch failed for category "${category}": ${msg}`);
     }
   }
 

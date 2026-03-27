@@ -38,7 +38,8 @@ export async function estimateAllProbabilities(
       if (r.status === 'fulfilled') {
         results.push(r.value);
       } else {
-        console.error(`AI estimation failed:`, r.reason);
+        const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
+        console.warn(`AI estimation failed: ${msg}`);
       }
     }
   }

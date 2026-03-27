@@ -1,6 +1,9 @@
 # Internal Documents
 docs/
 
+# Agent run logs
+logs/
+
 # dependencies
 node_modules/
 

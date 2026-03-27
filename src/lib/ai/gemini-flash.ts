@@ -7,11 +7,20 @@ const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 // Escape them so JSON.parse doesn't throw "Bad control character".
 function safeParseJson<T>(text: string): T {
   const stripped = text.replace(/^```json?\n?/, '').replace(/\n?```$/, '');
-  // Escape ALL control chars except \t \n \r which are valid JSON whitespace
-  const sanitized = stripped.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, c =>
-    `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
-  );
-  return JSON.parse(sanitized) as T;
+  try {
+    return JSON.parse(stripped) as T;
+  } catch {
+    // Escape control chars inside JSON string values only (preserves structural whitespace)
+    const sanitized = stripped.replace(/"(?:[^"\\]|\\.)*"/g, match =>
+      match.replace(/[\x00-\x1F\x7F]/g, c => {
+        if (c === '\n') return '\\n';
+        if (c === '\r') return '\\r';
+        if (c === '\t') return '\\t';
+        return `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`;
+      })
+    );
+    return JSON.parse(sanitized) as T;
+  }
 }
 
 // PROMPT 1: Match news articles to relevant markets
