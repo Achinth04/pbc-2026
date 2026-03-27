@@ -147,7 +147,13 @@ export async function executeTrade(params: TradeParams): Promise<TradeResult> {
   const config = await db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') });
   const mode = config?.mode ?? 'paper';
 
-  if (mode === 'paper') {
+  const pk = process.env.POLYMARKET_PRIVATE_KEY;
+  const hasValidKey = pk && pk.length === 66 && pk.startsWith('0x') && !pk.includes('<');
+
+  if (mode === 'paper' || !hasValidKey) {
+    if (mode === 'live' && !hasValidKey) {
+      console.warn('Live mode requested but no valid POLYMARKET_PRIVATE_KEY — falling back to paper');
+    }
     return executePaperTrade(params);
   } else {
     return executeLiveTrade(params);
