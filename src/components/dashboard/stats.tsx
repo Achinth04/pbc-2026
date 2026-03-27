@@ -11,20 +11,22 @@ export async function DashboardStats() {
   ]);
 
   const stats = [
-    { label: 'Total Trades', value: tradeCount[0]?.count ?? 0 },
-    { label: 'Total Exposure', value: `$${parseFloat(String(positionData[0]?.totalExposure ?? 0)).toFixed(2)}` },
-    { label: 'Agent Runs', value: runCount[0]?.count ?? 0 },
+    { label: 'Total Trades', value: tradeCount[0]?.count ?? 0, color: 'text-blue-400' },
+    { label: 'Total Exposure', value: `$${parseFloat(String(positionData[0]?.totalExposure ?? 0)).toFixed(2)}`, color: 'text-emerald-400' },
+    { label: 'Agent Runs', value: runCount[0]?.count ?? 0, color: 'text-violet-400' },
   ];
 
   return (
     <div className="grid grid-cols-3 gap-4">
       {stats.map(stat => (
-        <Card key={stat.label} className="bg-gray-900 border-gray-800">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-gray-400">{stat.label}</CardTitle>
+        <Card key={stat.label} className="bg-gray-800 border-gray-700">
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+              {stat.label}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{stat.value}</p>
+            <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
           </CardContent>
         </Card>
       ))}

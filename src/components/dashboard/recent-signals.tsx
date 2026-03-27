@@ -15,15 +15,17 @@ export function RecentSignalsTable() {
   }, []);
 
   return (
-    <Card className="bg-gray-900 border-gray-800">
+    <Card className="bg-gray-800 border-gray-700">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm text-gray-400">Recent Signals</CardTitle>
+        <CardTitle className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+          Recent Signals
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <p className="text-gray-500 text-sm">Loading...</p>
         ) : (
-          <pre className="text-xs overflow-auto max-h-64 text-gray-300 whitespace-pre-wrap">
+          <pre className="text-xs bg-gray-900 rounded-md p-3 overflow-auto max-h-64 text-gray-300 whitespace-pre-wrap border border-gray-700">
             {JSON.stringify(data, null, 2)}
           </pre>
         )}
