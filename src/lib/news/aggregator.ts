@@ -17,6 +17,12 @@ export function makeArticleId(url: string): string {
   return createHash('md5').update(url).digest('hex');
 }
 
+function stripHtml(text: string | null): string | null {
+  if (!text) return null;
+  const stripped = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return stripped || null;
+}
+
 export async function ingestNews(): Promise<number> {
   const articles: RawArticle[] = [];
 
@@ -63,8 +69,8 @@ export async function ingestNews(): Promise<number> {
         .values({
           id: makeArticleId(article.url),
           title: article.title,
-          description: article.description,
-          content: article.content,
+          description: stripHtml(article.description),
+          content: stripHtml(article.content),
           url: article.url,
           source: article.source,
           publishedAt: new Date(article.publishedAt),

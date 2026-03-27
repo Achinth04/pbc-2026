@@ -97,12 +97,15 @@ export function normalizePolymarketMarkets(markets: PolymarketMarket[]): Normali
     .map(normalizePolymarketMarket);
 }
 
-export async function normalizeGeminiEvents(events: GeminiEvent[]): Promise<NormalizedMarket[]> {
+export async function normalizeGeminiEvents(events: GeminiEvent[], maxContractsPerEvent = 3): Promise<NormalizedMarket[]> {
   const results: NormalizedMarket[] = [];
   for (const event of events) {
+    let count = 0;
     for (const contract of event.contracts) {
+      if (count >= maxContractsPerEvent) break;
       try {
         results.push(await normalizeGeminiEvent(event, contract));
+        count++;
       } catch (err) {
         console.error(`Failed to normalize ${contract.instrumentSymbol}:`, err);
       }

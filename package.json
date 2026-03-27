@@ -10,7 +10,10 @@
     "db:generate": "dotenv-cli -e .env.local -- drizzle-kit generate",
     "db:migrate": "dotenv-cli -e .env.local -- drizzle-kit migrate",
     "db:push": "dotenv-cli -e .env.local -- drizzle-kit push",
-    "db:studio": "dotenv-cli -e .env.local -- drizzle-kit studio"
+    "db:studio": "dotenv-cli -e .env.local -- drizzle-kit studio",
+    "agent:run": "tsx --env-file=.env.local scripts/run-cycle.ts",
+    "agent:check": "tsx --env-file=.env.local scripts/check-db.ts",
+    "agent:clear": "tsx --env-file=.env.local scripts/clear-db.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
