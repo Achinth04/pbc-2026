@@ -26,10 +26,13 @@ interface Signal {
   };
 }
 
-type ActionFilter = 'all' | 'buy' | 'blocked';
+type ActionFilter = 'all' | 'buy' | 'skip' | 'blocked';
 
 function getDisplayAction(signal: Signal): 'buy' | 'skip' | 'blocked' {
   if (signal.action === 'TRADE') return 'buy';
+  // edge.ts returns action:'skip' (low edge) vs action:'blocked' (risk guard),
+  // both stored as SKIP in DB. Distinguish by skipReason prefix.
+  if (signal.skipReason?.startsWith('edge ')) return 'skip';
   if (signal.skipReason) return 'blocked';
   return 'skip';
 }
@@ -87,6 +90,7 @@ export default function SignalsPage() {
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
             <SelectItem value="buy">Buy</SelectItem>
+            <SelectItem value="skip">Skip</SelectItem>
             <SelectItem value="blocked">Blocked</SelectItem>
           </SelectContent>
         </Select>
