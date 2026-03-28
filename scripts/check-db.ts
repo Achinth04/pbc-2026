@@ -1,15 +1,16 @@
 import { db } from '../src/lib/db';
-import { agentRuns, newsArticles, markets, newsMarketLinks, tradeSignals, trades } from '../src/lib/schema';
+import { agentRuns, newsArticles, markets, newsMarketLinks, tradeSignals, trades, positions } from '../src/lib/schema';
 import { desc, count, eq } from 'drizzle-orm';
 
 async function check() {
-  const [runs, newsCount, mktCount, linksCount, signalsCount, tradesCount] = await Promise.all([
+  const [runs, newsCount, mktCount, linksCount, signalsCount, tradesCount, posCount] = await Promise.all([
     db.select().from(agentRuns).orderBy(desc(agentRuns.startedAt)).limit(3),
     db.select({ count: count() }).from(newsArticles),
     db.select({ count: count() }).from(markets),
     db.select({ count: count() }).from(newsMarketLinks),
     db.select({ count: count() }).from(tradeSignals),
     db.select({ count: count() }).from(trades),
+    db.select({ count: count() }).from(positions),
   ]);
 
   console.log('=== AGENT RUNS (last 3) ===');
@@ -21,6 +22,7 @@ async function check() {
   console.log('news_market_links:', linksCount[0].count);
   console.log('trade_signals:    ', signalsCount[0].count);
   console.log('trades:           ', tradesCount[0].count);
+  console.log('positions:        ', posCount[0].count);
 
   // Processed vs unprocessed
   const [procTrue, procFalse] = await Promise.all([
