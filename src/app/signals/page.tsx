@@ -26,7 +26,7 @@ interface Signal {
   };
 }
 
-type ActionFilter = 'all' | 'buy' | 'skip' | 'blocked';
+type ActionFilter = 'all' | 'buy' | 'blocked';
 
 function getDisplayAction(signal: Signal): 'buy' | 'skip' | 'blocked' {
   if (signal.action === 'TRADE') return 'buy';
@@ -87,7 +87,6 @@ export default function SignalsPage() {
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
             <SelectItem value="buy">Buy</SelectItem>
-            <SelectItem value="skip">Skip</SelectItem>
             <SelectItem value="blocked">Blocked</SelectItem>
           </SelectContent>
         </Select>
