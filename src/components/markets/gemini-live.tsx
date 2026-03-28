@@ -104,31 +104,36 @@ export function GeminiLiveMarkets() {
               </div>
               {event.contracts?.length > 0 && (
                 <div className="mt-3 space-y-1">
-                  {event.contracts.map(c => (
-                    <div key={c.instrumentSymbol}>
-                      <div
-                        className="flex items-center justify-between text-xs cursor-pointer hover:bg-muted/30 rounded px-1 py-0.5 -mx-1"
-                        onClick={() => setExpandedSymbol(
-                          expandedSymbol === c.instrumentSymbol ? null : c.instrumentSymbol
-                        )}
-                      >
-                        <span className="text-muted-foreground">{c.label}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono tabular-nums text-profit">
-                            {c.prices.bestBid ? `${(parseFloat(c.prices.bestBid) * 100).toFixed(1)}¢` : '—'}
-                            {' / '}
-                            {c.prices.bestAsk ? `${(parseFloat(c.prices.bestAsk) * 100).toFixed(1)}¢` : '—'}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {expandedSymbol === c.instrumentSymbol ? '▲' : '▼'}
-                          </span>
+                  {event.contracts.map(c => {
+                    const canExpand = event.status !== 'settled';
+                    return (
+                      <div key={c.instrumentSymbol}>
+                        <div
+                          className={`flex items-center justify-between text-xs rounded px-1 py-0.5 -mx-1 ${canExpand ? 'cursor-pointer hover:bg-muted/30' : ''}`}
+                          onClick={() => canExpand && setExpandedSymbol(
+                            expandedSymbol === c.instrumentSymbol ? null : c.instrumentSymbol
+                          )}
+                        >
+                          <span className="text-muted-foreground">{c.label}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono tabular-nums text-profit">
+                              {c.prices.bestBid ? `${(parseFloat(c.prices.bestBid) * 100).toFixed(1)}¢` : '—'}
+                              {' / '}
+                              {c.prices.bestAsk ? `${(parseFloat(c.prices.bestAsk) * 100).toFixed(1)}¢` : '—'}
+                            </span>
+                            {canExpand && (
+                              <span className="text-muted-foreground">
+                                {expandedSymbol === c.instrumentSymbol ? '▲' : '▼'}
+                              </span>
+                            )}
+                          </div>
                         </div>
+                        {canExpand && expandedSymbol === c.instrumentSymbol && (
+                          <OrderBook symbol={c.instrumentSymbol} />
+                        )}
                       </div>
-                      {expandedSymbol === c.instrumentSymbol && (
-                        <OrderBook symbol={c.instrumentSymbol} />
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
