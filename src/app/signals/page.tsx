@@ -161,6 +161,14 @@ export default function SignalsPage() {
                   </div>
                 )}
 
+                {/* Skip: edge reason */}
+                {displayAction === 'skip' && signal.skipReason && (
+                  <div className="text-xs">
+                    <span className="text-muted-foreground">Skip reason: </span>
+                    <span className="text-muted-foreground font-mono">{signal.skipReason}</span>
+                  </div>
+                )}
+
                 {/* Blocked: block reason */}
                 {displayAction === 'blocked' && signal.skipReason && (
                   <div className="text-xs">
