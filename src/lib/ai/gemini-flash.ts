@@ -4,6 +4,26 @@ import { env } from '@/lib/env';
 const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
+async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
+  let delay = 1000;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const is429 =
+        (err instanceof Error && (err.message.includes('429') || err.message.includes('RESOURCE_EXHAUSTED'))) ||
+        (typeof err === 'object' && err !== null && 'status' in err && (err as { status: number }).status === 429);
+      if (is429 && attempt < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay *= 2;
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error('unreachable');
+}
+
 // Gemini sometimes embeds literal control characters in JSON string values.
 // Escape them so JSON.parse doesn't throw "Bad control character".
 function safeParseJson<T>(text: string): T {
@@ -41,7 +61,7 @@ For each relevant news-market pair, return a JSON array of matches. Only include
 Response format (JSON only, no markdown):
 [{"newsIndex": 0, "marketIndex": 2, "relevanceScore": 0.85, "reasoning": "..."}]`;
 
-  const result = await model.generateContent(prompt);
+  const result = await withRetry(() => model.generateContent(prompt));
   return safeParseJson(result.response.text().trim());
 }
 
@@ -69,7 +89,7 @@ Response format (JSON only, no markdown):
 
 Where probability is 0.0-1.0 and confidence is 0.0-1.0 (how certain you are in your estimate).`;
 
-  const result = await model.generateContent(prompt);
+  const result = await withRetry(() => model.generateContent(prompt));
   return safeParseJson(result.response.text().trim());
 }
 
@@ -95,6 +115,6 @@ ${params.outcome ? `Outcome: ${params.outcome}` : ''}
 
 Write in active voice, first person. Focus on the reasoning behind the edge.`;
 
-  const result = await model.generateContent(prompt);
+  const result = await withRetry(() => model.generateContent(prompt));
   return result.response.text().trim();
 }
