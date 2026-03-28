@@ -20,7 +20,6 @@ interface AgentStatus {
   } | null;
   config: {
     mode: string;
-    enabled?: boolean;
     bankroll: number;
     minEdge: number;
     maxBetSize: number;
@@ -52,15 +51,6 @@ export default function AgentPage() {
     await refresh();
   };
 
-  const toggleEnabled = async () => {
-    await fetch('/api/agent/config', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled: !status?.config?.enabled }),
-    });
-    await refresh();
-  };
-
   const run = status?.latestRun;
   const config = status?.config;
 
@@ -73,7 +63,7 @@ export default function AgentPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Card className="bg-gray-900 border-gray-800">
           <CardHeader><CardTitle className="text-sm">Mode</CardTitle></CardHeader>
           <CardContent>
@@ -92,17 +82,6 @@ export default function AgentPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-gray-900 border-gray-800">
-          <CardHeader><CardTitle className="text-sm">Agent Enabled</CardTitle></CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-3">
-              <Switch checked={config?.enabled ?? false} onCheckedChange={toggleEnabled} />
-              <Badge variant={config?.enabled ? 'default' : 'secondary'}>
-                {config?.enabled ? 'Active' : 'Paused'}
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {run && (
