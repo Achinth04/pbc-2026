@@ -43,6 +43,13 @@ export async function GET() {
       count: b.predicted.length,
     }));
 
+  const brierDetails = resolvedSignals.map(s => ({
+    aiProb: s.aiProbability,
+    resolved: s.market!.resolvedValue!,
+    diff2: +((s.aiProbability - s.market!.resolvedValue!) ** 2).toFixed(4),
+    bin: Math.min(Math.floor(s.aiProbability * 10), 9),
+  }));
+
   const brier =
     resolvedSignals.reduce((sum, s) => {
       const diff = s.aiProbability - s.market!.resolvedValue!;
@@ -53,5 +60,6 @@ export async function GET() {
     calibration,
     brierScore: brier.toFixed(4),
     totalResolved: resolvedSignals.length,
+    _debug: brierDetails,
   });
 }
