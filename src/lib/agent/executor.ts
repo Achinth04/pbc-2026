@@ -1,6 +1,7 @@
 import { ClobClient, Side, OrderType, Chain } from '@polymarket/clob-client';
 import { ethers } from 'ethers';
 import { db } from '@/lib/db';
+import { env } from '@/lib/env';
 import { trades, positions, agentConfig, markets } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
@@ -75,7 +76,7 @@ async function upsertPosition(params: TradeParams, shares: number): Promise<void
 
 // Execute a live trade via Polymarket CLOB client (uses real USDC on Polygon)
 export async function executeLiveTrade(params: TradeParams): Promise<TradeResult> {
-  const privateKey = process.env.POLYMARKET_PRIVATE_KEY;
+  const privateKey = env.POLYMARKET_PRIVATE_KEY;
   if (!privateKey) {
     throw new Error('POLYMARKET_PRIVATE_KEY env var is not set');
   }
@@ -147,7 +148,7 @@ export async function executeTrade(params: TradeParams): Promise<TradeResult> {
   const config = await db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') });
   const mode = config?.mode ?? 'paper';
 
-  const pk = process.env.POLYMARKET_PRIVATE_KEY;
+  const pk = env.POLYMARKET_PRIVATE_KEY;
   const hasValidKey = pk && pk.length === 66 && pk.startsWith('0x') && !pk.includes('<');
 
   if (mode === 'paper' || !hasValidKey) {

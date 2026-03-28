@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { env } from '@/lib/env';
 
 const BASE = 'https://newsapi.org/v2';
 
@@ -23,7 +24,7 @@ export async function fetchTopHeadlines(params: {
 } = {}): Promise<NewsArticle[]> {
   const res = await axios.get<NewsApiResponse>(`${BASE}/top-headlines`, {
     params: {
-      apiKey: process.env.NEWSAPI_KEY,
+      apiKey: env.NEWSAPI_KEY,
       country: 'us',
       pageSize: 20,
       ...params,
@@ -40,7 +41,7 @@ export async function fetchEverything(params: {
 } = { q: 'prediction market' }): Promise<NewsArticle[]> {
   const res = await axios.get<NewsApiResponse>(`${BASE}/everything`, {
     params: {
-      apiKey: process.env.NEWSAPI_KEY,
+      apiKey: env.NEWSAPI_KEY,
       pageSize: 20,
       sortBy: 'publishedAt',
       ...params,
