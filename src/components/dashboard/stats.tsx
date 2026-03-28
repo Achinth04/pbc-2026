@@ -11,9 +11,9 @@ export async function DashboardStats() {
   ]);
 
   const stats = [
-    { label: 'Total Trades', value: tradeCount[0]?.count ?? 0, color: 'text-blue-400' },
-    { label: 'Total Exposure', value: `$${parseFloat(String(positionData[0]?.totalExposure ?? 0)).toFixed(2)}`, color: 'text-emerald-400' },
-    { label: 'Agent Runs', value: runCount[0]?.count ?? 0, color: 'text-violet-400' },
+    { label: 'Total Trades', value: tradeCount[0]?.count ?? 0, color: 'text-primary' },
+    { label: 'Total Exposure', value: `$${parseFloat(String(positionData[0]?.totalExposure ?? 0)).toFixed(2)}`, color: 'text-profit' },
+    { label: 'Agent Runs', value: runCount[0]?.count ?? 0, color: 'text-chart-2' },
   ];
 
   return (

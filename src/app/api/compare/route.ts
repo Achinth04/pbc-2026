@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { NextResponse } from 'next/server';
 import { fetchGeminiEvents } from '@/lib/markets/gemini';
 import { fetchActiveMarkets, parseOutcomePrices } from '@/lib/markets/polymarket';

@@ -99,11 +99,11 @@ export default function ComparePage() {
 
               {/* Price row */}
               <div className="mt-3 flex items-end gap-8">
-                <PriceTag label={`Gemini (${pair.geminiContractLabel})`} price={pair.geminiPrice} colorClass="text-blue-400" />
+                <PriceTag label={`Gemini (${pair.geminiContractLabel})`} price={pair.geminiPrice} colorClass="text-primary" />
                 <PriceTag
                   label="Polymarket"
                   price={pair.polymarketPrice}
-                  colorClass="text-purple-400"
+                  colorClass="text-chart-2"
                 />
                 <div className="flex flex-col gap-0.5">
                   <span className="text-xs text-muted-foreground">Δ Delta</span>
