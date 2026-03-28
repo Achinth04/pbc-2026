@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LWAreaChart } from '@/components/charts/area-chart';
 
 export function EquityCurve() {
   const [trades, setTrades] = useState<Array<{ createdAt: string; realizedPnl: number | null }>>([]);
@@ -15,20 +15,34 @@ export function EquityCurve() {
       .finally(() => setLoading(false));
   }, []);
 
-  const chartData = trades
+  // Build cumulative bankroll series — deduplicate dates by taking the last value per date
+  const rawData = trades
     .filter(t => t.realizedPnl !== null)
-    .reduce<Array<{ label: string; bankroll: number }>>((acc, t, i) => {
-      const prev = acc[i - 1]?.bankroll ?? 1000;
-      acc.push({ label: new Date(t.createdAt).toLocaleDateString(), bankroll: prev + (t.realizedPnl ?? 0) });
+    .reduce<Array<{ time: string; value: number }>>((acc, t) => {
+      const prev = acc[acc.length - 1]?.value ?? 1000;
+      const date = new Date(t.createdAt).toISOString().slice(0, 10);
+      acc.push({ time: date, value: prev + (t.realizedPnl ?? 0) });
       return acc;
     }, []);
 
+  // lightweight-charts requires strictly ascending, unique time values
+  const seen = new Set<string>();
+  const chartData = rawData
+    .slice()
+    .reverse()
+    .filter(d => {
+      if (seen.has(d.time)) return false;
+      seen.add(d.time);
+      return true;
+    })
+    .reverse();
+
   if (loading) {
     return (
-      <Card className="bg-gray-900 border-gray-800 col-span-2">
+      <Card className="bg-card border-border col-span-2">
         <CardHeader><CardTitle className="text-sm">Paper Bankroll (P&L)</CardTitle></CardHeader>
         <CardContent>
-          <Skeleton className="h-[180px] w-full bg-gray-800" />
+          <Skeleton className="h-[200px] w-full" />
         </CardContent>
       </Card>
     );
@@ -37,17 +51,10 @@ export function EquityCurve() {
   if (chartData.length === 0) return null;
 
   return (
-    <Card className="bg-gray-900 border-gray-800 col-span-2">
+    <Card className="bg-card border-border col-span-2">
       <CardHeader><CardTitle className="text-sm">Paper Bankroll (P&L)</CardTitle></CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={chartData}>
-            <XAxis dataKey="label" stroke="#6b7280" tick={{ fontSize: 10 }} />
-            <YAxis stroke="#6b7280" tick={{ fontSize: 10 }} />
-            <Tooltip contentStyle={{ background: '#111827', border: '1px solid #374151', fontSize: 12 }} />
-            <Line type="monotone" dataKey="bankroll" stroke="#3b82f6" dot={false} strokeWidth={2} />
-          </LineChart>
-        </ResponsiveContainer>
+        <LWAreaChart data={chartData} height={200} color="#3B82F6" />
       </CardContent>
     </Card>
   );

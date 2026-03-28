@@ -11,14 +11,14 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold">Dashboard</h2>
-      <Suspense fallback={<Skeleton className="h-24 w-full bg-gray-800" />}>
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
         <DashboardStats />
       </Suspense>
       <div className="grid grid-cols-2 gap-6">
-        <Suspense fallback={<Skeleton className="h-32 w-full bg-gray-800" />}>
+        <Suspense fallback={<Skeleton className="h-32 w-full" />}>
           <AgentStatusCard />
         </Suspense>
-        <Suspense fallback={<Skeleton className="h-32 w-full bg-gray-800" />}>
+        <Suspense fallback={<Skeleton className="h-32 w-full" />}>
           <RecentSignalsTable />
         </Suspense>
         <EquityCurve />

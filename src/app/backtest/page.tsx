@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { LWAreaChart } from '@/components/charts/area-chart';
 
 interface BacktestResult {
   summary: { totalSignals: number; totalPnl: string; winRate: string; finalBankroll: string };
@@ -28,20 +28,22 @@ export default function BacktestPage() {
     setLoading(false);
   };
 
-  // Build cumulative PnL chart data
-  const chartData = result?.trades
+  // Build cumulative PnL chart data for lightweight-charts (needs unique ascending date strings)
+  const rawChartData = result?.trades
     .filter(t => t.resolved)
-    .reduce<Array<{ i: number; bankroll: number }>>((acc, t, i) => {
-      const prev = acc[i - 1]?.bankroll ?? 1000;
-      acc.push({ i: i + 1, bankroll: prev + t.pnl });
+    .reduce<Array<{ time: string; value: number }>>((acc, t) => {
+      const prev = acc[acc.length - 1]?.value ?? 1000;
+      // Use index-based time to guarantee uniqueness since backtests can have multiple trades per day
+      acc.push({ time: `2020-01-${String(acc.length + 1).padStart(2, '0')}`, value: prev + t.pnl });
       return acc;
     }, []) ?? [];
+  const chartData = rawChartData;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Backtest</h2>
-        <Button onClick={runBacktest} disabled={loading} className="bg-blue-600 hover:bg-blue-700">
+        <Button onClick={runBacktest} disabled={loading} className="bg-primary hover:bg-primary/90">
           {loading ? 'Running...' : 'Run Backtest'}
         </Button>
       </div>
@@ -55,43 +57,36 @@ export default function BacktestPage() {
               { label: 'Win Rate', value: `${result.summary.winRate}%` },
               { label: 'Final Bankroll', value: `$${result.summary.finalBankroll}` },
             ].map(s => (
-              <Card key={s.label} className="bg-gray-900 border-gray-800">
-                <CardHeader className="pb-1"><CardTitle className="text-xs text-gray-400">{s.label}</CardTitle></CardHeader>
-                <CardContent><p className="text-xl font-bold">{s.value}</p></CardContent>
+              <Card key={s.label} className="bg-card border-border">
+                <CardHeader className="pb-1"><CardTitle className="text-xs text-muted-foreground">{s.label}</CardTitle></CardHeader>
+                <CardContent><p className="text-xl font-bold tabular-nums">{s.value}</p></CardContent>
               </Card>
             ))}
           </div>
 
           {chartData.length > 0 && (
-            <Card className="bg-gray-900 border-gray-800">
+            <Card className="bg-card border-border">
               <CardHeader><CardTitle className="text-sm">Bankroll Over Time</CardTitle></CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={200}>
-                  <LineChart data={chartData}>
-                    <XAxis dataKey="i" stroke="#6b7280" />
-                    <YAxis stroke="#6b7280" />
-                    <Tooltip contentStyle={{ background: '#111827', border: '1px solid #374151' }} />
-                    <Line type="monotone" dataKey="bankroll" stroke="#3b82f6" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
+                <LWAreaChart data={chartData} height={200} color="#8B5CF6" />
               </CardContent>
             </Card>
           )}
 
           <div className="space-y-3">
             {result.trades.map((t, i) => (
-              <Card key={i} className="bg-gray-900 border-gray-800">
+              <Card key={i} className="bg-card border-border">
                 <CardContent className="pt-4">
                   <p className="text-sm font-medium">{t.market?.question ?? 'Unknown market'}</p>
-                  <div className="flex gap-3 mt-2 text-xs text-gray-400">
-                    <span>AI: {(t.signal.aiProbability * 100).toFixed(0)}%</span>
-                    <span>Market: {(t.signal.marketPrice * 100).toFixed(0)}%</span>
-                    <span>Edge: {(t.signal.edge * 100).toFixed(1)}%</span>
-                    <span>Bet: ${t.signal.recommendedBetSize.toFixed(2)}</span>
-                    {t.resolved && <span className={t.pnl >= 0 ? 'text-green-400' : 'text-red-400'}>PnL: ${t.pnl.toFixed(2)}</span>}
+                  <div className="flex gap-3 mt-2 text-xs text-muted-foreground">
+                    <span className="tabular-nums">AI: {(t.signal.aiProbability * 100).toFixed(0)}%</span>
+                    <span className="tabular-nums">Market: {(t.signal.marketPrice * 100).toFixed(0)}%</span>
+                    <span className="tabular-nums">Edge: {(t.signal.edge * 100).toFixed(1)}%</span>
+                    <span className="tabular-nums">Bet: ${t.signal.recommendedBetSize.toFixed(2)}</span>
+                    {t.resolved && <span className={`tabular-nums ${t.pnl >= 0 ? 'text-profit' : 'text-loss'}`}>PnL: ${t.pnl.toFixed(2)}</span>}
                     {!t.resolved && <Badge variant="secondary">Pending</Badge>}
                   </div>
-                  {t.narrative && <p className="text-xs text-gray-400 mt-2 italic">{t.narrative}</p>}
+                  {t.narrative && <p className="text-xs text-muted-foreground mt-2 italic">{t.narrative}</p>}
                 </CardContent>
               </Card>
             ))}
@@ -99,7 +94,7 @@ export default function BacktestPage() {
         </>
       )}
 
-      {!result && !loading && <p className="text-gray-500">Click &quot;Run Backtest&quot; to analyze historical signal performance.</p>}
+      {!result && !loading && <p className="text-muted-foreground">Click &quot;Run Backtest&quot; to analyze historical signal performance.</p>}
     </div>
   );
 }

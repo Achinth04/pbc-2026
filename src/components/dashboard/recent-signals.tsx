@@ -16,21 +16,21 @@ export function RecentSignalsTable() {
   }, []);
 
   return (
-    <Card className="bg-gray-900 border-gray-800">
+    <Card className="bg-card border-border">
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+        <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           Recent Signals
         </CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <div className="space-y-2">
-            <Skeleton className="h-4 w-full bg-gray-800" />
-            <Skeleton className="h-4 w-3/4 bg-gray-800" />
-            <Skeleton className="h-4 w-1/2 bg-gray-800" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
           </div>
         ) : (
-          <pre className="text-xs bg-gray-950 rounded-md p-3 overflow-auto max-h-64 text-gray-300 whitespace-pre-wrap border border-gray-700">
+          <pre className="text-xs bg-background rounded-md p-3 overflow-auto max-h-64 text-foreground/80 whitespace-pre-wrap border border-border">
             {JSON.stringify(data, null, 2)}
           </pre>
         )}

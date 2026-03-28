@@ -28,15 +28,15 @@ export function AgentStatusCard() {
   }
 
   return (
-    <Card className="bg-gray-900 border-gray-800">
+    <Card className="bg-card border-border">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+        <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           Agent Status
         </CardTitle>
         <button
           onClick={handleRunNow}
           disabled={running}
-          className="text-xs px-3 py-1.5 rounded-md border border-gray-600 bg-gray-700 text-gray-200 hover:bg-gray-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="text-xs px-3 py-1.5 rounded-md border border-border bg-accent text-foreground hover:bg-accent/80 hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {running ? 'Running...' : 'Run Now'}
         </button>
@@ -44,12 +44,12 @@ export function AgentStatusCard() {
       <CardContent>
         {loading ? (
           <div className="space-y-2">
-            <Skeleton className="h-4 w-full bg-gray-800" />
-            <Skeleton className="h-4 w-3/4 bg-gray-800" />
-            <Skeleton className="h-4 w-1/2 bg-gray-800" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
           </div>
         ) : (
-          <pre className="text-xs bg-gray-950 rounded-md p-3 overflow-auto max-h-64 text-gray-300 whitespace-pre-wrap border border-gray-700">
+          <pre className="text-xs bg-background rounded-md p-3 overflow-auto max-h-64 text-foreground/80 whitespace-pre-wrap border border-border">
             {JSON.stringify(data, null, 2)}
           </pre>
         )}

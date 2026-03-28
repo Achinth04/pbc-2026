@@ -31,7 +31,7 @@ export default function MarketsPage() {
       <h2 className="text-2xl font-bold">Markets</h2>
 
       <Tabs defaultValue="tracked">
-        <TabsList className="bg-gray-900">
+        <TabsList className="bg-muted">
           <TabsTrigger value="tracked">Tracked Markets ({markets.length})</TabsTrigger>
           <TabsTrigger value="gemini-live">Gemini Live</TabsTrigger>
         </TabsList>
@@ -39,7 +39,7 @@ export default function MarketsPage() {
         <TabsContent value="tracked" className="space-y-4">
           <div className="flex items-center justify-end">
             <Select value={source} onValueChange={(value) => setSource(value ?? 'all')}>
-              <SelectTrigger className="w-40 bg-gray-900 border-gray-700">
+              <SelectTrigger className="w-40 bg-card border-border">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -52,12 +52,12 @@ export default function MarketsPage() {
 
           {loading ? (
             <div className="space-y-2">
-              {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full bg-gray-800" />)}
+              {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
             </div>
           ) : (
             <div className="space-y-2">
               {markets.map(market => (
-                <div key={market.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+                <div key={market.id} className="bg-card border border-border rounded-lg p-4">
                   <div className="flex items-start justify-between gap-4">
                     <p className="text-sm">{market.question}</p>
                     <div className="flex gap-2 shrink-0">
@@ -72,13 +72,13 @@ export default function MarketsPage() {
                     </div>
                   </div>
                   {market.liquidity && (
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       Liquidity: ${market.liquidity.toFixed(0)}
                     </p>
                   )}
                 </div>
               ))}
-              {markets.length === 0 && <p className="text-gray-500">No markets found. Run the agent to populate markets.</p>}
+              {markets.length === 0 && <p className="text-muted-foreground">No markets found. Run the agent to populate markets.</p>}
             </div>
           )}
         </TabsContent>
