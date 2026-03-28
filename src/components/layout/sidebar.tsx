@@ -2,36 +2,51 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { LayoutDashboard, TrendingUp, ArrowLeftRight, Bot, FlaskConical } from 'lucide-react';
 
 const links = [
-  { href: '/', label: 'Dashboard' },
-  { href: '/markets', label: 'Markets' },
-  { href: '/trades', label: 'Trades' },
-  { href: '/agent', label: 'Agent' },
-  { href: '/backtest', label: 'Backtest' },
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/markets', label: 'Markets', icon: TrendingUp },
+  { href: '/trades', label: 'Trades', icon: ArrowLeftRight },
+  { href: '/agent', label: 'Agent', icon: Bot },
+  { href: '/backtest', label: 'Backtest', icon: FlaskConical },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="w-52 bg-gray-900 border-r border-gray-800 flex flex-col p-4">
-      <h1 className="text-lg font-bold text-white mb-8">EdgeRunner</h1>
-      <nav className="space-y-1">
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={cn(
-              'block px-3 py-2 rounded text-sm',
-              pathname === link.href
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-400 hover:text-white hover:bg-gray-800'
-            )}
-          >
-            {link.label}
-          </Link>
-        ))}
+    <aside className="w-52 bg-sidebar border-r border-sidebar-border flex flex-col p-4">
+      <div className="mb-8 px-1">
+        <h1 className="text-lg font-bold text-primary tracking-tight">EdgeRunner</h1>
+        <span className="text-xs text-muted-foreground">Trading Agent</span>
+      </div>
+      <nav className="space-y-0.5 flex-1">
+        {links.map((link) => {
+          const Icon = link.icon;
+          const active = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                'flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors',
+                active
+                  ? 'bg-sidebar-accent text-foreground border-l-2 border-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-sidebar-accent border-l-2 border-transparent'
+              )}
+            >
+              <Icon className="size-4 shrink-0" />
+              {link.label}
+            </Link>
+          );
+        })}
       </nav>
+      <div className="pt-4 border-t border-sidebar-border">
+        <div className="flex items-center gap-2 px-3 py-2">
+          <span className="size-2 rounded-full bg-profit animate-pulse" />
+          <span className="text-xs text-muted-foreground">System Online</span>
+        </div>
+      </div>
     </aside>
   );
 }

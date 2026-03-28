@@ -58,7 +58,7 @@ export function GeminiLiveMarkets() {
     <div className="space-y-4">
       <div className="flex gap-3">
         <Select value={type} onValueChange={(v) => v && setType(v)}>
-          <SelectTrigger className="w-36 bg-gray-900 border-gray-700">
+          <SelectTrigger className="w-36 bg-card border-border">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -68,7 +68,7 @@ export function GeminiLiveMarkets() {
         </Select>
 
         <Select value={selectedCategory} onValueChange={(v) => v && setSelectedCategory(v)}>
-          <SelectTrigger className="w-40 bg-gray-900 border-gray-700">
+          <SelectTrigger className="w-40 bg-card border-border">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -78,14 +78,14 @@ export function GeminiLiveMarkets() {
         </Select>
       </div>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-muted-foreground">
         Live data from Gemini Prediction Markets API • {filtered.length} events
       </p>
 
-      {loading ? <p>Loading Gemini markets...</p> : (
+      {loading ? <p className="text-muted-foreground text-sm">Loading Gemini markets...</p> : (
         <>
           {filtered.map(event => (
-            <div key={event.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <div key={event.id} className="bg-card border border-border rounded-lg p-4">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm font-medium">{event.title}</p>
@@ -94,7 +94,7 @@ export function GeminiLiveMarkets() {
                     {event.category && <Badge variant="secondary" className="text-xs">{event.category}</Badge>}
                   </div>
                 </div>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground">
                   Exp: {event.resolvedAt ? new Date(event.resolvedAt).toLocaleDateString() : '—'}
                 </p>
               </div>
@@ -102,8 +102,8 @@ export function GeminiLiveMarkets() {
                 <div className="mt-3 space-y-1">
                   {event.contracts.map(c => (
                     <div key={c.instrumentSymbol} className="flex items-center justify-between text-xs">
-                      <span className="text-gray-400">{c.label}</span>
-                      <span className="font-mono text-green-400">
+                      <span className="text-muted-foreground">{c.label}</span>
+                      <span className="font-mono tabular-nums text-profit">
                         {c.prices.bestBid ? `${(parseFloat(c.prices.bestBid) * 100).toFixed(1)}¢` : '—'}
                         {' / '}
                         {c.prices.bestAsk ? `${(parseFloat(c.prices.bestAsk) * 100).toFixed(1)}¢` : '—'}
@@ -114,7 +114,7 @@ export function GeminiLiveMarkets() {
               )}
             </div>
           ))}
-          {filtered.length === 0 && <p className="text-gray-500">No Gemini events found.</p>}
+          {filtered.length === 0 && <p className="text-muted-foreground">No Gemini events found.</p>}
         </>
       )}
     </div>

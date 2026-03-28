@@ -47,7 +47,7 @@ export default function TradesPage() {
     <div className="space-y-4">
       <h2 className="text-2xl font-bold">Trades</h2>
       <Tabs defaultValue="history">
-        <TabsList className="bg-gray-900">
+        <TabsList className="bg-muted">
           <TabsTrigger value="history">Trade History</TabsTrigger>
           <TabsTrigger value="positions">Open Positions ({positions.length})</TabsTrigger>
         </TabsList>
@@ -55,17 +55,17 @@ export default function TradesPage() {
         <TabsContent value="history" className="space-y-2">
           {loading ? (
             <div className="space-y-2">
-              {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 w-full bg-gray-800" />)}
+              {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
             </div>
           ) : (
             <>
               {trades.map(trade => (
-                <div key={trade.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+                <div key={trade.id} className="bg-card border border-border rounded-lg p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-gray-400 font-mono">{trade.marketId.slice(0, 12)}...</p>
+                      <p className="text-xs text-muted-foreground font-mono tabular-nums">{trade.marketId.slice(0, 12)}...</p>
                       <p className="text-sm mt-1">
-                        <span className={trade.side === 'YES' ? 'text-green-400' : 'text-red-400'}>
+                        <span className={trade.side === 'YES' ? 'text-profit' : 'text-loss'}>
                           {trade.side}
                         </span>
                         {' · '}${trade.sizeUsd.toFixed(2)} at {(trade.entryPrice * 100).toFixed(1)}¢
@@ -73,9 +73,9 @@ export default function TradesPage() {
                     </div>
                     <div className="text-right">
                       <Badge variant={trade.mode === 'paper' ? 'secondary' : 'default'}>{trade.mode}</Badge>
-                      <p className="text-xs text-gray-500 mt-1">{formatDistanceToNow(new Date(trade.createdAt))} ago</p>
+                      <p className="text-xs text-muted-foreground mt-1">{formatDistanceToNow(new Date(trade.createdAt))} ago</p>
                       {trade.realizedPnl !== null && (
-                        <p className={`text-sm font-bold ${trade.realizedPnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        <p className={`text-sm font-bold tabular-nums ${trade.realizedPnl >= 0 ? 'text-profit' : 'text-loss'}`}>
                           {trade.realizedPnl >= 0 ? '+' : ''}${trade.realizedPnl.toFixed(2)}
                         </p>
                       )}
@@ -83,7 +83,7 @@ export default function TradesPage() {
                   </div>
                 </div>
               ))}
-              {trades.length === 0 && <p className="text-gray-500">No trades yet. Run the agent to generate signals.</p>}
+              {trades.length === 0 && <p className="text-muted-foreground">No trades yet. Run the agent to generate signals.</p>}
             </>
           )}
         </TabsContent>
@@ -91,19 +91,19 @@ export default function TradesPage() {
         <TabsContent value="positions" className="space-y-2">
           {loading ? (
             <div className="space-y-2">
-              {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-14 w-full bg-gray-800" />)}
+              {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}
             </div>
           ) : (
             <>
               {positions.map(pos => (
-                <div key={pos.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+                <div key={pos.id} className="bg-card border border-border rounded-lg p-4">
                   <p className="text-sm">{pos.market?.question ?? pos.marketId}</p>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1 tabular-nums">
                     {pos.side} · ${pos.totalCost.toFixed(2)} · avg {(pos.avgEntryPrice * 100).toFixed(1)}¢
                   </p>
                 </div>
               ))}
-              {positions.length === 0 && <p className="text-gray-500">No open positions.</p>}
+              {positions.length === 0 && <p className="text-muted-foreground">No open positions.</p>}
             </>
           )}
         </TabsContent>
