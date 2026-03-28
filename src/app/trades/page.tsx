@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -29,10 +30,17 @@ interface Position {
 export default function TradesPage() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/trades').then(r => r.json()).then(setTrades);
-    fetch('/api/positions').then(r => r.json()).then(setPositions);
+    Promise.all([
+      fetch('/api/trades').then(r => r.json()),
+      fetch('/api/positions').then(r => r.json()),
+    ]).then(([t, p]) => {
+      setTrades(t);
+      setPositions(p);
+      setLoading(false);
+    });
   }, []);
 
   return (
@@ -45,43 +53,59 @@ export default function TradesPage() {
         </TabsList>
 
         <TabsContent value="history" className="space-y-2">
-          {trades.map(trade => (
-            <div key={trade.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-gray-400 font-mono">{trade.marketId.slice(0, 12)}...</p>
-                  <p className="text-sm mt-1">
-                    <span className={trade.side === 'YES' ? 'text-green-400' : 'text-red-400'}>
-                      {trade.side}
-                    </span>
-                    {' · '}${trade.sizeUsd.toFixed(2)} at {(trade.entryPrice * 100).toFixed(1)}¢
-                  </p>
-                </div>
-                <div className="text-right">
-                  <Badge variant={trade.mode === 'paper' ? 'secondary' : 'default'}>{trade.mode}</Badge>
-                  <p className="text-xs text-gray-500 mt-1">{formatDistanceToNow(new Date(trade.createdAt))} ago</p>
-                  {trade.realizedPnl !== null && (
-                    <p className={`text-sm font-bold ${trade.realizedPnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                      {trade.realizedPnl >= 0 ? '+' : ''}${trade.realizedPnl.toFixed(2)}
-                    </p>
-                  )}
-                </div>
-              </div>
+          {loading ? (
+            <div className="space-y-2">
+              {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 w-full bg-gray-800" />)}
             </div>
-          ))}
-          {trades.length === 0 && <p className="text-gray-500">No trades yet. Run the agent to generate signals.</p>}
+          ) : (
+            <>
+              {trades.map(trade => (
+                <div key={trade.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-gray-400 font-mono">{trade.marketId.slice(0, 12)}...</p>
+                      <p className="text-sm mt-1">
+                        <span className={trade.side === 'YES' ? 'text-green-400' : 'text-red-400'}>
+                          {trade.side}
+                        </span>
+                        {' · '}${trade.sizeUsd.toFixed(2)} at {(trade.entryPrice * 100).toFixed(1)}¢
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant={trade.mode === 'paper' ? 'secondary' : 'default'}>{trade.mode}</Badge>
+                      <p className="text-xs text-gray-500 mt-1">{formatDistanceToNow(new Date(trade.createdAt))} ago</p>
+                      {trade.realizedPnl !== null && (
+                        <p className={`text-sm font-bold ${trade.realizedPnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                          {trade.realizedPnl >= 0 ? '+' : ''}${trade.realizedPnl.toFixed(2)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {trades.length === 0 && <p className="text-gray-500">No trades yet. Run the agent to generate signals.</p>}
+            </>
+          )}
         </TabsContent>
 
         <TabsContent value="positions" className="space-y-2">
-          {positions.map(pos => (
-            <div key={pos.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-              <p className="text-sm">{pos.market?.question ?? pos.marketId}</p>
-              <p className="text-xs text-gray-400 mt-1">
-                {pos.side} · ${pos.totalCost.toFixed(2)} · avg {(pos.avgEntryPrice * 100).toFixed(1)}¢
-              </p>
+          {loading ? (
+            <div className="space-y-2">
+              {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-14 w-full bg-gray-800" />)}
             </div>
-          ))}
-          {positions.length === 0 && <p className="text-gray-500">No open positions.</p>}
+          ) : (
+            <>
+              {positions.map(pos => (
+                <div key={pos.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+                  <p className="text-sm">{pos.market?.question ?? pos.marketId}</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {pos.side} · ${pos.totalCost.toFixed(2)} · avg {(pos.avgEntryPrice * 100).toFixed(1)}¢
+                  </p>
+                </div>
+              ))}
+              {positions.length === 0 && <p className="text-gray-500">No open positions.</p>}
+            </>
+          )}
         </TabsContent>
       </Tabs>
     </div>

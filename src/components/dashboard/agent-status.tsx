@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function AgentStatusCard() {
   const [data, setData] = useState<unknown>(null);
@@ -27,7 +28,7 @@ export function AgentStatusCard() {
   }
 
   return (
-    <Card className="bg-gray-800 border-gray-700">
+    <Card className="bg-gray-900 border-gray-800">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-xs font-medium text-gray-400 uppercase tracking-wider">
           Agent Status
@@ -42,9 +43,13 @@ export function AgentStatusCard() {
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-gray-500 text-sm">Loading...</p>
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-full bg-gray-800" />
+            <Skeleton className="h-4 w-3/4 bg-gray-800" />
+            <Skeleton className="h-4 w-1/2 bg-gray-800" />
+          </div>
         ) : (
-          <pre className="text-xs bg-gray-900 rounded-md p-3 overflow-auto max-h-64 text-gray-300 whitespace-pre-wrap border border-gray-700">
+          <pre className="text-xs bg-gray-950 rounded-md p-3 overflow-auto max-h-64 text-gray-300 whitespace-pre-wrap border border-gray-700">
             {JSON.stringify(data, null, 2)}
           </pre>
         )}

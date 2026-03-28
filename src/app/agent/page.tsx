@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 
 interface AgentStatus {
@@ -28,9 +29,10 @@ interface AgentStatus {
 
 export default function AgentPage() {
   const [status, setStatus] = useState<AgentStatus | null>(null);
+  const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
 
-  const refresh = () => fetch('/api/agent/status').then(r => r.json()).then(setStatus);
+  const refresh = () => fetch('/api/agent/status').then(r => r.json()).then(d => { setStatus(d); setLoading(false); });
 
   useEffect(() => { refresh(); }, []);
 
@@ -63,51 +65,60 @@ export default function AgentPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4">
-        <Card className="bg-gray-900 border-gray-800">
-          <CardHeader><CardTitle className="text-sm">Mode</CardTitle></CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-400">Paper</span>
-              <Switch
-                checked={config?.mode === 'live'}
-                onCheckedChange={toggleMode}
-                className="data-[state=checked]:bg-orange-500"
-              />
-              <span className="text-sm text-gray-400">Live</span>
-            </div>
-            {config?.mode === 'live' && (
-              <p className="text-xs text-orange-400 mt-2">⚠ Live mode uses real USDC on Polygon</p>
-            )}
-          </CardContent>
-        </Card>
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-24 w-full bg-gray-800" />
+          <Skeleton className="h-32 w-full bg-gray-800" />
+          <Skeleton className="h-20 w-full bg-gray-800" />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4">
+            <Card className="bg-gray-900 border-gray-800">
+              <CardHeader><CardTitle className="text-sm">Mode</CardTitle></CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-gray-400">Paper</span>
+                  <Switch
+                    checked={config?.mode === 'live'}
+                    onCheckedChange={toggleMode}
+                    className="data-[state=checked]:bg-orange-500"
+                  />
+                  <span className="text-sm text-gray-400">Live</span>
+                </div>
+                {config?.mode === 'live' && (
+                  <p className="text-xs text-orange-400 mt-2">⚠ Live mode uses real USDC on Polygon</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
-      </div>
+          {run && (
+            <Card className="bg-gray-900 border-gray-800">
+              <CardHeader><CardTitle className="text-sm">Latest Run</CardTitle></CardHeader>
+              <CardContent className="grid grid-cols-4 gap-4 text-sm">
+                <div><p className="text-gray-400">Status</p><Badge variant={run.status === 'completed' ? 'default' : 'destructive'}>{run.status}</Badge></div>
+                <div><p className="text-gray-400">News Fetched</p><p className="font-mono">{run.newsIngested}</p></div>
+                <div><p className="text-gray-400">Markets Scanned</p><p className="font-mono">{run.marketsScanned}</p></div>
+                <div><p className="text-gray-400">Trades Executed</p><p className="font-mono">{run.tradesExecuted}</p></div>
+                <div className="col-span-4 text-xs text-gray-500">
+                  {formatDistanceToNow(new Date(run.startedAt))} ago · {((run.durationMs ?? 0) / 1000).toFixed(1)}s
+                  {run.errors?.[0] && <p className="text-red-400 mt-1">{run.errors[0]}</p>}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-      {run && (
-        <Card className="bg-gray-900 border-gray-800">
-          <CardHeader><CardTitle className="text-sm">Latest Run</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-4 gap-4 text-sm">
-            <div><p className="text-gray-400">Status</p><Badge variant={run.status === 'completed' ? 'default' : 'destructive'}>{run.status}</Badge></div>
-            <div><p className="text-gray-400">News Fetched</p><p className="font-mono">{run.newsIngested}</p></div>
-            <div><p className="text-gray-400">Markets Scanned</p><p className="font-mono">{run.marketsScanned}</p></div>
-            <div><p className="text-gray-400">Trades Executed</p><p className="font-mono">{run.tradesExecuted}</p></div>
-            <div className="col-span-4 text-xs text-gray-500">
-              {formatDistanceToNow(new Date(run.startedAt))} ago · {((run.durationMs ?? 0) / 1000).toFixed(1)}s
-              {run.errors?.[0] && <p className="text-red-400 mt-1">{run.errors[0]}</p>}
-            </div>
-          </CardContent>
-        </Card>
+          <Card className="bg-gray-900 border-gray-800">
+            <CardHeader><CardTitle className="text-sm">Configuration</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-3 gap-4 text-sm">
+              <div><p className="text-gray-400">Bankroll</p><p className="font-mono">${config?.bankroll?.toFixed(2)}</p></div>
+              <div><p className="text-gray-400">Min Edge</p><p className="font-mono">{((config?.minEdge ?? 0) * 100).toFixed(0)}%</p></div>
+              <div><p className="text-gray-400">Max Bet</p><p className="font-mono">${config?.maxBetSize}</p></div>
+            </CardContent>
+          </Card>
+        </>
       )}
-
-      <Card className="bg-gray-900 border-gray-800">
-        <CardHeader><CardTitle className="text-sm">Configuration</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-3 gap-4 text-sm">
-          <div><p className="text-gray-400">Bankroll</p><p className="font-mono">${config?.bankroll?.toFixed(2)}</p></div>
-          <div><p className="text-gray-400">Min Edge</p><p className="font-mono">{((config?.minEdge ?? 0) * 100).toFixed(0)}%</p></div>
-          <div><p className="text-gray-400">Max Bet</p><p className="font-mono">${config?.maxBetSize}</p></div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

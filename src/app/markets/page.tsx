@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GeminiLiveMarkets } from '@/components/markets/gemini-live';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface Market {
   id: string;
@@ -49,7 +50,11 @@ export default function MarketsPage() {
             </Select>
           </div>
 
-          {loading ? <p>Loading markets...</p> : (
+          {loading ? (
+            <div className="space-y-2">
+              {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full bg-gray-800" />)}
+            </div>
+          ) : (
             <div className="space-y-2">
               {markets.map(market => (
                 <div key={market.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
