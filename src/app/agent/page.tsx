@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -38,8 +39,10 @@ export default function AgentPage() {
 
   const triggerRun = async () => {
     setRunning(true);
+    toast.loading('Agent starting...', { id: 'agent-run' });
     await fetch('/api/agent/trigger', { method: 'POST' });
     await refresh();
+    toast.success('Agent run complete', { id: 'agent-run' });
     setRunning(false);
   };
 
@@ -50,6 +53,11 @@ export default function AgentPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: newMode }),
     });
+    if (newMode === 'live') {
+      toast.warning('Switched to LIVE mode — real USDC on Polygon');
+    } else {
+      toast.success('Switched to Paper mode');
+    }
     await refresh();
   };
 

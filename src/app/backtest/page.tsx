@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -22,9 +23,11 @@ export default function BacktestPage() {
 
   const runBacktest = async () => {
     setLoading(true);
+    toast.loading('Running backtest...', { id: 'backtest' });
     const res = await fetch('/api/backtest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const data = await res.json();
     setResult(data);
+    toast.success(`Backtest complete — ${data.summary.totalSignals} signals`, { id: 'backtest' });
     setLoading(false);
   };
 
