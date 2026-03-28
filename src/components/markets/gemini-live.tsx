@@ -105,7 +105,8 @@ export function GeminiLiveMarkets() {
               {event.contracts?.length > 0 && (
                 <div className="mt-3 space-y-1">
                   {event.contracts.map(c => {
-                    const canExpand = event.status !== 'settled';
+                    const hasLiquidity = !!(c.prices.bestBid || c.prices.bestAsk);
+                    const canExpand = event.status !== 'settled' && hasLiquidity;
                     return (
                       <div key={c.instrumentSymbol}>
                         <div

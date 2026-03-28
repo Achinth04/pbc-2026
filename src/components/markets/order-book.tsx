@@ -51,7 +51,7 @@ export function OrderBook({ symbol }: OrderBookProps) {
   }
 
   if (error || !data) {
-    return <p className="text-xs text-muted-foreground py-2 pl-1">Order book unavailable</p>;
+    return <p className="text-xs text-muted-foreground py-2 pl-1">No market depth — no orders placed yet</p>;
   }
 
   const topBids = data.book.bids.slice(0, 5);
