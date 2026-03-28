@@ -4,7 +4,11 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { StatItem } from '@/components/ui/stat-item';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/layout/page-header';
 import { LWAreaChart } from '@/components/charts/area-chart';
+import { FlaskConical, Download } from 'lucide-react';
 
 interface BacktestResult {
   summary: { totalSignals: number; totalPnl: string; winRate: string; finalBankroll: string };
@@ -31,78 +35,142 @@ export default function BacktestPage() {
     setLoading(false);
   };
 
-  // Build cumulative PnL chart data for lightweight-charts (needs unique ascending date strings)
   const rawChartData = result?.trades
     .filter(t => t.resolved)
     .reduce<Array<{ time: string; value: number }>>((acc, t) => {
       const prev = acc[acc.length - 1]?.value ?? 1000;
-      // Use index-based time to guarantee uniqueness since backtests can have multiple trades per day
       acc.push({ time: `2020-01-${String(acc.length + 1).padStart(2, '0')}`, value: prev + t.pnl });
       return acc;
     }, []) ?? [];
-  const chartData = rawChartData;
+
+  const pnlNum = parseFloat(result?.summary.totalPnl ?? '0');
+  const pnlPositive = pnlNum >= 0;
+
+  const downloadResult = () => {
+    if (!result) return;
+    const json = JSON.stringify({ exportedAt: new Date().toISOString(), ...result }, null, 2);
+    const blob = new Blob([json], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'edgerunner-backtest.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 250);
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Backtest</h2>
-        <div className="flex items-center gap-3">
-          <a href="/api/export/backtest" download className="text-sm text-primary hover:underline">
-            Download Backtest Log (JSON)
-          </a>
-          <Button onClick={runBacktest} disabled={loading} className="bg-primary hover:bg-primary/90">
-            {loading ? 'Running...' : 'Run Backtest'}
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Backtest"
+        description="Analyze historical signal performance against resolved markets"
+        actions={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={downloadResult}
+              disabled={!result}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <Download className="size-3.5" />
+              Export JSON
+            </button>
+            <Button onClick={runBacktest} disabled={loading} size="sm" className="gap-1.5">
+              {loading ? <>Running<span className="animate-pulse">…</span></> : <><FlaskConical className="size-3.5" />Run Backtest</>}
+            </Button>
+          </div>
+        }
+      />
+
+      {!result && !loading && (
+        <EmptyState
+          icon={FlaskConical}
+          title="No backtest results"
+          description='Click "Run Backtest" to analyze historical signal performance.'
+        />
+      )}
 
       {result && (
-        <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { label: 'Total Signals', value: result.summary.totalSignals },
-              { label: 'Total PnL', value: `$${result.summary.totalPnl}` },
-              { label: 'Win Rate', value: `${result.summary.winRate}%` },
-              { label: 'Final Bankroll', value: `$${result.summary.finalBankroll}` },
-            ].map(s => (
-              <Card key={s.label} className="bg-card border-border">
-                <CardHeader className="pb-1"><CardTitle className="text-xs text-muted-foreground">{s.label}</CardTitle></CardHeader>
-                <CardContent><p className="text-xl font-bold tabular-nums">{s.value}</p></CardContent>
-              </Card>
-            ))}
+        <div className="space-y-4">
+          {/* Stat bar */}
+          <div className="flex flex-wrap items-center gap-6 px-4 py-3 bg-card border border-border rounded-lg">
+            <StatItem label="Total Signals" value={result.summary.totalSignals} />
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <StatItem
+              label="Total P&L"
+              value={`${pnlPositive ? '+' : ''}$${result.summary.totalPnl}`}
+              valueClass={pnlPositive ? 'text-profit' : 'text-loss'}
+            />
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <StatItem label="Win Rate" value={`${result.summary.winRate}%`} />
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <StatItem label="Final Bankroll" value={`$${result.summary.finalBankroll}`} valueClass="text-primary" />
           </div>
 
-          {chartData.length > 0 && (
+          {/* Equity curve */}
+          {rawChartData.length > 0 && (
             <Card className="bg-card border-border">
-              <CardHeader><CardTitle className="text-sm">Bankroll Over Time</CardTitle></CardHeader>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
+                  Bankroll Over Time
+                </CardTitle>
+              </CardHeader>
               <CardContent>
-                <LWAreaChart data={chartData} height={200} color="#8B5CF6" />
+                <LWAreaChart data={rawChartData} height={200} color="#8B5CF6" />
               </CardContent>
             </Card>
           )}
 
-          <div className="space-y-3">
+          {/* Trade list */}
+          <div className="border border-border rounded-lg divide-y divide-border overflow-hidden">
             {result.trades.map((t, i) => (
-              <Card key={i} className="bg-card border-border">
-                <CardContent className="pt-4">
-                  <p className="text-sm font-medium">{t.market?.question ?? 'Unknown market'}</p>
-                  <div className="flex gap-3 mt-2 text-xs text-muted-foreground">
-                    <span className="tabular-nums">AI: {(t.signal.aiProbability * 100).toFixed(0)}%</span>
-                    <span className="tabular-nums">Market: {(t.signal.marketPrice * 100).toFixed(0)}%</span>
-                    <span className="tabular-nums">Edge: {(t.signal.edge * 100).toFixed(1)}%</span>
-                    <span className="tabular-nums">Bet: ${t.signal.recommendedBetSize.toFixed(2)}</span>
-                    {t.resolved && <span className={`tabular-nums ${t.pnl >= 0 ? 'text-profit' : 'text-loss'}`}>PnL: ${t.pnl.toFixed(2)}</span>}
-                    {!t.resolved && <Badge variant="secondary">Pending</Badge>}
+              <div key={i} className="px-4 py-3 hover:bg-muted/20 transition-colors">
+                {/* Header: question + P&L */}
+                <div className="flex items-start justify-between gap-4">
+                  <p className="text-xs font-medium text-foreground leading-snug flex-1">
+                    {t.market?.question ?? 'Unknown market'}
+                  </p>
+                  <div className="shrink-0">
+                    {t.resolved ? (
+                      <span className={`text-xs font-mono tabular-nums font-semibold ${t.pnl >= 0 ? 'text-profit' : 'text-loss'}`}>
+                        {t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}
+                      </span>
+                    ) : (
+                      <Badge variant="secondary" className="text-[9px]">Pending</Badge>
+                    )}
                   </div>
-                  {t.narrative && <p className="text-xs text-muted-foreground mt-2 italic">{t.narrative}</p>}
-                </CardContent>
-              </Card>
+                </div>
+
+                {/* Reasoning */}
+                {t.narrative && (
+                  <p className="text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
+                    {t.narrative}
+                  </p>
+                )}
+
+                {/* Compact stat tags */}
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${t.signal.side === 'YES' ? 'bg-profit/10 text-profit' : 'bg-loss/10 text-loss'}`}>
+                    {t.signal.side}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground font-mono">
+                    AI <span className="text-foreground">{(t.signal.aiProbability * 100).toFixed(0)}%</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground font-mono">
+                    Mkt <span className="text-foreground">{(t.signal.marketPrice * 100).toFixed(0)}%</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground font-mono">
+                    Edge <span className="text-primary">+{(t.signal.edge * 100).toFixed(1)}%</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground font-mono">
+                    Bet <span className="text-foreground">${t.signal.recommendedBetSize.toFixed(2)}</span>
+                  </span>
+                </div>
+              </div>
             ))}
           </div>
-        </>
+        </div>
       )}
-
-      {!result && !loading && <p className="text-muted-foreground">Click &quot;Run Backtest&quot; to analyze historical signal performance.</p>}
     </div>
   );
 }

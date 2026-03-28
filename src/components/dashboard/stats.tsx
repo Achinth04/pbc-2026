@@ -1,35 +1,62 @@
-import { db } from '@/lib/db';
-import { trades, positions, agentRuns } from '@/lib/schema';
-import { eq, sum, count } from 'drizzle-orm';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+'use client';
+import { useEffect, useState, useCallback } from 'react';
+import { StatItem } from '@/components/ui/stat-item';
+import { StatusDot } from '@/components/ui/status-dot';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export async function DashboardStats() {
-  const [tradeCount, positionData, runCount] = await Promise.all([
-    db.select({ count: count() }).from(trades),
-    db.select({ totalExposure: sum(positions.totalCost) }).from(positions),
-    db.select({ count: count() }).from(agentRuns).where(eq(agentRuns.status, 'completed')),
-  ]);
+interface Stats {
+  totalTrades: number;
+  exposure: number;
+  openPositions: number;
+  agentRunCount: number;
+  totalPnl: number;
+  mode: string;
+}
 
-  const stats = [
-    { label: 'Total Trades', value: tradeCount[0]?.count ?? 0, color: 'text-primary' },
-    { label: 'Total Exposure', value: `$${parseFloat(String(positionData[0]?.totalExposure ?? 0)).toFixed(2)}`, color: 'text-profit' },
-    { label: 'Agent Runs', value: runCount[0]?.count ?? 0, color: 'text-chart-2' },
-  ];
+export function DashboardStats() {
+  const [stats, setStats] = useState<Stats | null>(null);
+
+  const fetchStats = useCallback(() => {
+    fetch('/api/dashboard/stats').then(r => r.json()).then(setStats);
+  }, []);
+
+  useEffect(() => { fetchStats(); }, [fetchStats]);
+
+  useEffect(() => {
+    window.addEventListener('agent-run-complete', fetchStats);
+    return () => window.removeEventListener('agent-run-complete', fetchStats);
+  }, [fetchStats]);
+
+  if (!stats) return <Skeleton className="h-12 w-full rounded-lg" />;
+
+  const pnlPositive = stats.totalPnl >= 0;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {stats.map(stat => (
-        <Card key={stat.label} className="bg-card border-border">
-          <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              {stat.label}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
-          </CardContent>
-        </Card>
-      ))}
+    <div className="flex flex-wrap items-center gap-6 px-4 py-3 bg-card border border-border rounded-lg">
+      <div className="flex items-center gap-1.5">
+        <StatusDot status="online" />
+        <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">{stats.mode}</Badge>
+      </div>
+
+      <div className="h-4 w-px bg-border hidden sm:block" />
+      <StatItem label="Total Trades" value={stats.totalTrades} />
+
+      <div className="h-4 w-px bg-border hidden sm:block" />
+      <StatItem label="Open Positions" value={stats.openPositions} />
+
+      <div className="h-4 w-px bg-border hidden sm:block" />
+      <StatItem label="Exposure" value={`$${stats.exposure.toFixed(2)}`} valueClass="text-primary" />
+
+      <div className="h-4 w-px bg-border hidden sm:block" />
+      <StatItem
+        label="Realized P&L"
+        value={`${pnlPositive ? '+' : ''}$${stats.totalPnl.toFixed(2)}`}
+        valueClass={pnlPositive ? 'text-profit' : 'text-loss'}
+      />
+
+      <div className="h-4 w-px bg-border hidden sm:block" />
+      <StatItem label="Agent Runs" value={stats.agentRunCount} />
     </div>
   );
 }

@@ -14,6 +14,8 @@ const ConfigSchema = z.object({
   minEdge: z.number().min(0).max(1).optional(),
   maxBetSize: z.number().min(1).max(500).optional(),
   bankroll: z.number().min(0).optional(),
+  maxExposurePct: z.number().min(0).max(1).optional(),
+  maxPositions: z.number().min(1).max(100).optional(),
 });
 
 export async function PATCH(request: Request) {

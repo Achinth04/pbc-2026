@@ -39,13 +39,13 @@ export async function scoreEdge(
 ): Promise<EdgeResult> {
   // Load risk guard config from database
   const config = await db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') });
-  const minEdge = config?.minEdge ?? 0.05;
-  const minConfidence = config?.minConfidence ?? 0.4;
+  const minEdge = config?.minEdge ?? 0.02;
+  const minConfidence = config?.minConfidence ?? 0.3;
   const maxBet = config?.maxBetSize ?? 50;
-  const minBet = config?.minBetSize ?? 5;
+  const minBet = config?.minBetSize ?? 3;
   const kellyMult = config?.kellyMultiplier ?? 0.5;
-  const maxPositions = config?.maxPositions ?? 10;
-  const maxExposurePct = config?.maxExposurePct ?? 0.3;
+  const maxPositions = config?.maxPositions ?? 20;
+  const maxExposurePct = config?.maxExposurePct ?? 0.8;
 
   const pAdjusted = calculateAdjustedProb(input);
   const direction: 'YES' | 'NO' = pAdjusted > input.marketProbability ? 'YES' : 'NO';
