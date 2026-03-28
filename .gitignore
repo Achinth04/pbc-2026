@@ -1,5 +1,6 @@
 # Internal Documents
-docs/
+docs/bounties/
+docs/dev-docs/
 
 # Agent run logs
 logs/
