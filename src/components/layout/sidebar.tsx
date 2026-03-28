@@ -2,15 +2,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, TrendingUp, ArrowLeftRight, Bot, FlaskConical, Scale, Zap } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, ArrowLeftRight, Bot, FlaskConical, Scale, Zap, History, LucideIcon } from 'lucide-react';
 
-const links = [
+const links: { href: string; label: string; icon?: LucideIcon; indent?: boolean }[] = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/markets', label: 'Markets', icon: TrendingUp },
   { href: '/compare', label: 'Compare', icon: Scale },
   { href: '/trades', label: 'Trades', icon: ArrowLeftRight },
   { href: '/signals', label: 'Signals', icon: Zap },
   { href: '/agent', label: 'Agent', icon: Bot },
+  { href: '/agent/runs', label: 'Run History', icon: History, indent: true },
   { href: '/backtest', label: 'Backtest', icon: FlaskConical },
 ];
 
@@ -32,12 +33,13 @@ export function Sidebar() {
               href={link.href}
               className={cn(
                 'flex items-center gap-2.5 px-3 py-2 rounded text-sm transition-colors',
+                link.indent && 'pl-7',
                 active
                   ? 'bg-sidebar-accent text-foreground border-l-2 border-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-sidebar-accent border-l-2 border-transparent'
               )}
             >
-              <Icon className="size-4 shrink-0" />
+              {Icon && <Icon className="size-4 shrink-0" />}
               {link.label}
             </Link>
           );
