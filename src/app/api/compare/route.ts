@@ -8,12 +8,13 @@ export interface ComparePair {
   geminiId: string;
   geminiTitle: string;
   geminiTicker: string;
-  geminiPrice: number;      // 0–1 probability
+  geminiContractLabel: string; // e.g. "Detroit" or "YES"
+  geminiPrice: number;         // 0–1 probability
   polymarketId: string;
   polymarketQuestion: string;
   polymarketSlug: string;
-  polymarketPrice: number;  // 0–1 probability
-  delta: number;            // absolute divergence
+  polymarketPrice: number;     // 0–1 probability
+  delta: number;               // absolute divergence
 }
 
 // ── Keyword matching ───────────────────────────────────────────────────────
@@ -55,7 +56,8 @@ export async function GET() {
       fetchActiveMarkets({ limit: 100 }),
     ]);
 
-    // Pre-compute Polymarket YES prices and keywords
+    // Pre-compute Polymarket YES prices and keywords.
+    // Skip near-settled markets (price < 2% or > 98%) — game is already decided.
     const polyItems = polymarkets
       .filter(m => m.active && !m.closed && !m.archived)
       .map(m => {
@@ -69,26 +71,33 @@ export async function GET() {
           price: normalizePrice(rawPrice),
           keywords: extractKeywords(m.question),
         };
-      });
+      })
+      .filter(item => item.price >= 0.02 && item.price <= 0.98);
 
     const pairs: ComparePair[] = [];
 
     for (const event of geminiRes.data) {
-      // Only compare YES contracts
-      const yesContract = event.contracts.find(c => c.label === 'YES');
-      if (!yesContract) continue;
+      // Gemini uses named-outcome contracts (team names, player names), not YES/NO.
+      // Limit to 2-contract binary events for meaningful 1:1 price comparison.
+      if (event.contracts.length !== 2) continue;
 
-      // Derive Gemini YES mid price from buy/sell quotes
-      const buyYes = parseFloat(yesContract.prices.buy.yes);
-      const sellYes = parseFloat(yesContract.prices.sell.yes);
+      // Use contract[0] as the primary outcome to price.
+      const primaryContract = event.contracts[0];
+
+      // Derive mid price from buy/sell quotes; fall back to lastTradePrice.
+      const buyYes = parseFloat(primaryContract.prices.buy.yes);
+      const sellYes = parseFloat(primaryContract.prices.sell.yes);
       let geminiRaw: number | null = null;
       if (!isNaN(buyYes) && !isNaN(sellYes) && buyYes > 0 && sellYes > 0) {
         geminiRaw = (buyYes + sellYes) / 2;
-      } else if (yesContract.prices.lastTradePrice) {
-        geminiRaw = parseFloat(yesContract.prices.lastTradePrice);
+      } else if (primaryContract.prices.lastTradePrice) {
+        geminiRaw = parseFloat(primaryContract.prices.lastTradePrice);
       }
       if (geminiRaw === null || isNaN(geminiRaw)) continue;
       const geminiPrice = normalizePrice(geminiRaw);
+
+      // Skip near-settled Gemini contracts too
+      if (geminiPrice < 0.02 || geminiPrice > 0.98) continue;
 
       const geminiKeywords = extractKeywords(event.title);
       if (geminiKeywords.size < 2) continue;
@@ -114,6 +123,7 @@ export async function GET() {
         geminiId: event.id,
         geminiTitle: event.title,
         geminiTicker: event.ticker,
+        geminiContractLabel: primaryContract.label,
         geminiPrice,
         polymarketId: bestMatch.market.conditionId,
         polymarketQuestion: bestMatch.market.question,

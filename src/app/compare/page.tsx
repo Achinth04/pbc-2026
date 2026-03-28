@@ -6,6 +6,7 @@ interface ComparePair {
   geminiId: string;
   geminiTitle: string;
   geminiTicker: string;
+  geminiContractLabel: string;
   geminiPrice: number;
   polymarketId: string;
   polymarketQuestion: string;
@@ -98,7 +99,7 @@ export default function ComparePage() {
 
               {/* Price row */}
               <div className="mt-3 flex items-end gap-8">
-                <PriceTag label="Gemini" price={pair.geminiPrice} colorClass="text-blue-400" />
+                <PriceTag label={`Gemini (${pair.geminiContractLabel})`} price={pair.geminiPrice} colorClass="text-blue-400" />
                 <PriceTag
                   label="Polymarket"
                   price={pair.polymarketPrice}
