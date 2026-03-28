@@ -95,7 +95,7 @@ export function GeminiLiveMarkets() {
                   <div className="flex gap-2 mt-1">
                     <Badge variant="outline" className="text-xs">Gemini</Badge>
                     {event.category && <Badge variant="secondary" className="text-xs">{event.category}</Badge>}
-                    {type === 'new' && <Badge className="bg-green-600 text-xs">NEW</Badge>}
+                    {type === 'new' && <Badge className="bg-profit text-background text-xs">NEW</Badge>}
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">

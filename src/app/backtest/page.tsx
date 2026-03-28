@@ -44,7 +44,7 @@ export default function BacktestPage() {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Backtest</h2>
         <div className="flex items-center gap-3">
-          <a href="/api/export/backtest" download className="text-sm text-blue-400 hover:underline">
+          <a href="/api/export/backtest" download className="text-sm text-primary hover:underline">
             Download Backtest Log (JSON)
           </a>
           <Button onClick={runBacktest} disabled={loading} className="bg-primary hover:bg-primary/90">
