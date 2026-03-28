@@ -6,7 +6,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  ReferenceLine,
+  CartesianGrid,
   ResponsiveContainer,
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,13 +24,6 @@ interface CalibrationData {
   totalResolved: number;
   message?: string;
 }
-
-// Perfect-calibration diagonal points for reference line
-const DIAGONAL = [
-  { predicted: 0, perfect: 0 },
-  { predicted: 0.5, perfect: 0.5 },
-  { predicted: 1, perfect: 1 },
-];
 
 export function CalibrationChart() {
   const [data, setData] = useState<CalibrationData | null>(null);
@@ -64,7 +57,7 @@ export function CalibrationChart() {
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+          <LineChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }} style={{ background: 'transparent' }}>
             <XAxis
               dataKey="predicted"
               tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
@@ -77,6 +70,7 @@ export function CalibrationChart() {
               tick={{ fontSize: 10 }}
               domain={[0, 1]}
             />
+            <CartesianGrid stroke="rgba(255,255,255,0.04)" />
             <Tooltip
               formatter={(v, name) => [
                 `${(Number(v) * 100).toFixed(1)}%`,
