@@ -1,0 +1,122 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+interface GeminiContract {
+  instrumentSymbol: string;
+  label: string;
+  prices: {
+    bestBid: string | null;
+    bestAsk: string | null;
+  };
+}
+
+interface GeminiEvent {
+  id: string;
+  title: string;
+  category: string;
+  status: string;
+  resolvedAt: string | null;
+  liquidity: string;
+  contracts: GeminiContract[];
+}
+
+export function GeminiLiveMarkets() {
+  const [events, setEvents] = useState<GeminiEvent[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [type, setType] = useState('active');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/gemini-pm/categories')
+      .then(r => r.json())
+      .then((data: { categories: string[] }) => setCategories(data.categories ?? []))
+      .catch(() => setCategories([]));
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch(`/api/gemini-pm/events?type=${type}`)
+      .then(r => r.json())
+      .then((data: { data: GeminiEvent[] }) => {
+        setEvents(data.data ?? []);
+        setLoading(false);
+      })
+      .catch(() => {
+        setEvents([]);
+        setLoading(false);
+      });
+  }, [type]);
+
+  const filtered = selectedCategory === 'all'
+    ? events
+    : events.filter(e => e.category === selectedCategory);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-3">
+        <Select value={type} onValueChange={(v) => v && setType(v)}>
+          <SelectTrigger className="w-36 bg-gray-900 border-gray-700">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="new">Newly Listed</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={selectedCategory} onValueChange={(v) => v && setSelectedCategory(v)}>
+          <SelectTrigger className="w-40 bg-gray-900 border-gray-700">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <p className="text-xs text-gray-500">
+        Live data from Gemini Prediction Markets API • {filtered.length} events
+      </p>
+
+      {loading ? <p>Loading Gemini markets...</p> : (
+        <>
+          {filtered.map(event => (
+            <div key={event.id} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-medium">{event.title}</p>
+                  <div className="flex gap-2 mt-1">
+                    <Badge variant="outline" className="text-xs">Gemini</Badge>
+                    {event.category && <Badge variant="secondary" className="text-xs">{event.category}</Badge>}
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Exp: {event.resolvedAt ? new Date(event.resolvedAt).toLocaleDateString() : '—'}
+                </p>
+              </div>
+              {event.contracts?.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  {event.contracts.map(c => (
+                    <div key={c.instrumentSymbol} className="flex items-center justify-between text-xs">
+                      <span className="text-gray-400">{c.label}</span>
+                      <span className="font-mono text-green-400">
+                        {c.prices.bestBid ? `${(parseFloat(c.prices.bestBid) * 100).toFixed(1)}¢` : '—'}
+                        {' / '}
+                        {c.prices.bestAsk ? `${(parseFloat(c.prices.bestAsk) * 100).toFixed(1)}¢` : '—'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {filtered.length === 0 && <p className="text-gray-500">No Gemini events found.</p>}
+        </>
+      )}
+    </div>
+  );
+}
