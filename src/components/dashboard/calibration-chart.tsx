@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
 import {
   LineChart,
   Line,
@@ -10,6 +11,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getChartTheme } from '@/lib/chart-theme';
 
 interface CalibrationBin {
   label: string;
@@ -27,6 +29,9 @@ interface CalibrationData {
 
 export function CalibrationChart() {
   const [data, setData] = useState<CalibrationData | null>(null);
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme !== 'light';
+  const ct = getChartTheme(isDark);
 
   useEffect(() => {
     fetch('/api/calibration')
@@ -36,7 +41,6 @@ export function CalibrationChart() {
 
   if (!data?.calibration?.length) return null;
 
-  // Merge actual calibration with diagonal for dual-series chart
   const chartData = data.calibration.map((b) => ({
     predicted: b.predicted,
     actual: b.actual,
@@ -45,12 +49,15 @@ export function CalibrationChart() {
     count: b.count,
   }));
 
+  const perfDiagColor = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.15)';
+  const primaryColor = isDark ? '#3B82F6' : '#1D4ED8';
+
   return (
-    <Card className="bg-card border-border rounded-lg">
+    <Card className="bg-card border-border">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">
           AI Calibration{' '}
-          <span className="font-mono tabular-nums text-muted-foreground">
+          <span className="font-mono tabular-nums text-muted-foreground text-xs">
             Brier: {data.brierScore}
           </span>
         </CardTitle>
@@ -61,16 +68,16 @@ export function CalibrationChart() {
             <XAxis
               dataKey="predicted"
               tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
-              stroke="#94A3B8"
-              tick={{ fontSize: 10 }}
+              stroke={ct.textColor}
+              tick={{ fontSize: 10, fill: ct.textColor }}
             />
             <YAxis
               tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
-              stroke="#94A3B8"
-              tick={{ fontSize: 10 }}
+              stroke={ct.textColor}
+              tick={{ fontSize: 10, fill: ct.textColor }}
               domain={[0, 1]}
             />
-            <CartesianGrid stroke="rgba(255,255,255,0.04)" />
+            <CartesianGrid stroke={ct.gridColor} />
             <Tooltip
               formatter={(v, name) => [
                 `${(Number(v) * 100).toFixed(1)}%`,
@@ -78,27 +85,26 @@ export function CalibrationChart() {
               ]}
               labelFormatter={(label) => `Predicted: ${(Number(label) * 100).toFixed(0)}%`}
               contentStyle={{
-                background: '#1E293B',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '6px',
+                background: ct.tooltipBg,
+                border: `1px solid ${ct.tooltipBorder}`,
+                borderRadius: '4px',
                 fontSize: 11,
+                color: ct.tooltipText,
               }}
             />
-            {/* Perfect calibration diagonal */}
             <Line
               type="linear"
               dataKey="perfect"
-              stroke="rgba(255,255,255,0.2)"
+              stroke={perfDiagColor}
               strokeDasharray="4 4"
               dot={false}
               strokeWidth={1}
             />
-            {/* Actual calibration curve */}
             <Line
               type="monotone"
               dataKey="actual"
-              stroke="#3B82F6"
-              dot={{ r: 4, fill: '#3B82F6' }}
+              stroke={primaryColor}
+              dot={{ r: 4, fill: primaryColor }}
               strokeWidth={2}
             />
           </LineChart>

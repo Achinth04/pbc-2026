@@ -1,6 +1,8 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTheme } from 'next-themes';
 import { createChart, ColorType, AreaSeries, type IChartApi, type ISeriesApi, type AreaData, type Time } from 'lightweight-charts';
+import { getChartTheme } from '@/lib/chart-theme';
 
 interface LWAreaChartProps {
   data: { time: string; value: number }[];
@@ -12,31 +14,38 @@ export function LWAreaChart({ data, height = 200, color = '#3B82F6' }: LWAreaCha
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Area'> | null>(null);
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || !mounted) return;
+
+    const isDark = resolvedTheme !== 'light';
+    const ct = getChartTheme(isDark);
 
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth,
       height,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#94A3B8',
+        textColor: ct.textColor,
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: 'rgba(255,255,255,0.04)' },
-        horzLines: { color: 'rgba(255,255,255,0.04)' },
+        vertLines: { color: ct.gridColor },
+        horzLines: { color: ct.gridColor },
       },
       crosshair: {
-        vertLine: { color: 'rgba(255,255,255,0.2)', width: 1 },
-        horzLine: { color: 'rgba(255,255,255,0.2)', width: 1 },
+        vertLine: { color: ct.crosshairColor, width: 1 },
+        horzLine: { color: ct.crosshairColor, width: 1 },
       },
       rightPriceScale: {
-        borderColor: 'rgba(255,255,255,0.08)',
+        borderColor: ct.borderColor,
       },
       timeScale: {
-        borderColor: 'rgba(255,255,255,0.08)',
+        borderColor: ct.borderColor,
         fixLeftEdge: true,
         fixRightEdge: true,
       },
@@ -45,13 +54,13 @@ export function LWAreaChart({ data, height = 200, color = '#3B82F6' }: LWAreaCha
     });
 
     const series = chart.addSeries(AreaSeries, {
-      topColor: `${color}66`,
+      topColor: `${color}44`,
       bottomColor: `${color}00`,
       lineColor: color,
       lineWidth: 2,
       crosshairMarkerRadius: 4,
       crosshairMarkerBorderColor: color,
-      crosshairMarkerBackgroundColor: '#1E293B',
+      crosshairMarkerBackgroundColor: ct.markerBg,
     });
 
     const formattedData: AreaData<Time>[] = data.map(d => ({
@@ -78,7 +87,7 @@ export function LWAreaChart({ data, height = 200, color = '#3B82F6' }: LWAreaCha
       resizeObserver.disconnect();
       chart.remove();
     };
-  }, [data, height, color]);
+  }, [data, height, color, resolvedTheme, mounted]);
 
   return <div ref={containerRef} className="w-full" style={{ height }} />;
 }

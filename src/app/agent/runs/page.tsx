@@ -2,7 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { StatusDot } from '@/components/ui/status-dot';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/layout/page-header';
+import { usePolling } from '@/hooks/use-polling';
 import { format, formatDistanceToNow } from 'date-fns';
+import { History } from 'lucide-react';
 
 interface AgentRun {
   id: string;
@@ -17,71 +24,100 @@ interface AgentRun {
   errors: string[] | null;
 }
 
-const statusVariant: Record<string, 'default' | 'secondary' | 'destructive'> = {
-  completed: 'default',
-  running: 'secondary',
-  failed: 'destructive',
-};
-
 export default function RunsPage() {
   const [runs, setRuns] = useState<AgentRun[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchRuns = () => {
     fetch('/api/agent/runs?limit=50')
       .then(r => r.json())
-      .then(data => { setRuns(data); setLoading(false); });
-  }, []);
+      .then(data => { setRuns(Array.isArray(data) ? data : []); setLoading(false); });
+  };
+
+  useEffect(() => { fetchRuns(); }, []);
+  usePolling(fetchRuns, 30000);
+
+  const statusDotType = (status: string) =>
+    status === 'completed' ? 'completed' : status === 'failed' ? 'failed' : 'running';
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-2xl font-bold">Agent Run History</h2>
-        <p className="text-sm text-muted-foreground mt-1">Each run is triggered by Vercel Cron every 15 minutes.</p>
-      </div>
+      <PageHeader
+        title="Run History"
+        description="Each run is triggered by Vercel Cron every 15 minutes."
+      />
 
       {loading ? (
-        <div className="space-y-2">
-          {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
-        </div>
+        <Skeleton className="h-64 w-full" />
+      ) : runs.length === 0 ? (
+        <EmptyState
+          icon={History}
+          title="No agent runs yet"
+          description='Click "Run Now" on the Agent page to start.'
+        />
       ) : (
-        <div className="space-y-2">
-          {runs.map(run => (
-            <div key={run.id} className="bg-card border border-border rounded-lg p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={statusVariant[run.status] ?? 'secondary'}>{run.status}</Badge>
-                    <span className="text-xs text-muted-foreground font-mono">{run.id.slice(0, 8)}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {format(new Date(run.startedAt), 'MMM d, HH:mm:ss')}
-                    {' · '}
-                    {formatDistanceToNow(new Date(run.startedAt))} ago
-                    {' · '}
-                    {run.durationMs != null ? `${(run.durationMs / 1000).toFixed(1)}s` : 'running…'}
-                  </p>
-                  {run.errors?.[0] && (
-                    <p className="text-xs text-loss truncate max-w-md">{run.errors[0]}</p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-right text-xs font-mono tabular-nums shrink-0">
-                  <div><span className="text-muted-foreground">News </span><span>{run.newsIngested}</span></div>
-                  <div><span className="text-muted-foreground">Markets </span><span>{run.marketsScanned}</span></div>
-                  <div><span className="text-muted-foreground">Signals </span><span>{run.signalsGenerated}</span></div>
-                  <div>
-                    <span className="text-muted-foreground">Trades </span>
-                    <span className={run.tradesExecuted > 0 ? 'text-profit' : ''}>{run.tradesExecuted}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {runs.length === 0 && (
-            <p className="text-muted-foreground text-sm">No agent runs yet. Click "Run Now" on the Agent page.</p>
-          )}
+        <div className="border border-border rounded-lg overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border bg-muted/30 hover:bg-muted/30">
+                <TableHead className="pl-4 text-[10px] uppercase tracking-wider font-medium">Status</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider font-medium">Started</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider font-medium text-right">Duration</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider font-medium text-right">News</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider font-medium text-right">Markets</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider font-medium text-right">Signals</TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider font-medium text-right pr-4">Trades</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {runs.map(run => (
+                <TableRow key={run.id} className="border-border hover:bg-muted/20">
+                  <TableCell className="pl-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <StatusDot status={statusDotType(run.status)} />
+                      <div>
+                        <p className="text-xs font-medium capitalize">{run.status}</p>
+                        <p className="text-[10px] text-muted-foreground font-mono">{run.id.slice(0, 8)}</p>
+                      </div>
+                    </div>
+                    {run.errors?.[0] && (
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <p className="text-[10px] text-loss mt-0.5 truncate max-w-[120px] cursor-help text-left">{run.errors[0]}</p>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">
+                          <p className="max-w-xs text-xs">{run.errors[0]}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-3">
+                    <p className="text-xs text-foreground">{format(new Date(run.startedAt), 'MMM d, HH:mm')}</p>
+                    <p className="text-[10px] text-muted-foreground">{formatDistanceToNow(new Date(run.startedAt))} ago</p>
+                  </TableCell>
+                  <TableCell className="py-3 text-right">
+                    <span className="text-xs font-mono tabular-nums text-muted-foreground">
+                      {run.durationMs != null ? `${(run.durationMs / 1000).toFixed(1)}s` : '…'}
+                    </span>
+                  </TableCell>
+                  <TableCell className="py-3 text-right">
+                    <span className="text-xs font-mono tabular-nums">{run.newsIngested}</span>
+                  </TableCell>
+                  <TableCell className="py-3 text-right">
+                    <span className="text-xs font-mono tabular-nums">{run.marketsScanned}</span>
+                  </TableCell>
+                  <TableCell className="py-3 text-right">
+                    <span className="text-xs font-mono tabular-nums">{run.signalsGenerated}</span>
+                  </TableCell>
+                  <TableCell className="py-3 text-right pr-4">
+                    <span className={`text-xs font-mono tabular-nums font-medium ${run.tradesExecuted > 0 ? 'text-profit' : ''}`}>
+                      {run.tradesExecuted}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>
