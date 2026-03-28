@@ -15,7 +15,7 @@ export default function DashboardPage() {
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>
         <DashboardStats />
       </Suspense>
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Suspense fallback={<Skeleton className="h-32 w-full" />}>
           <AgentStatusCard />
         </Suspense>

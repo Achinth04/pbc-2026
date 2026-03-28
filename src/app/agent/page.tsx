@@ -104,7 +104,7 @@ export default function AgentPage() {
           {run && (
             <Card className="bg-card border-border">
               <CardHeader><CardTitle className="text-sm">Latest Run</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-4 gap-4 text-sm">
+              <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div><p className="text-muted-foreground">Status</p><Badge variant={run.status === 'completed' ? 'default' : 'destructive'}>{run.status}</Badge></div>
                 <div><p className="text-muted-foreground">News Fetched</p><p className="font-mono tabular-nums">{run.newsIngested}</p></div>
                 <div><p className="text-muted-foreground">Markets Scanned</p><p className="font-mono tabular-nums">{run.marketsScanned}</p></div>
@@ -119,7 +119,7 @@ export default function AgentPage() {
 
           <Card className="bg-card border-border">
             <CardHeader><CardTitle className="text-sm">Configuration</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-3 gap-4 text-sm">
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
               <div><p className="text-muted-foreground">Bankroll</p><p className="font-mono tabular-nums">${config?.bankroll?.toFixed(2)}</p></div>
               <div><p className="text-muted-foreground">Min Edge</p><p className="font-mono tabular-nums">{((config?.minEdge ?? 0) * 100).toFixed(0)}%</p></div>
               <div><p className="text-muted-foreground">Max Bet</p><p className="font-mono tabular-nums">${config?.maxBetSize}</p></div>
