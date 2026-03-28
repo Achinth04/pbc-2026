@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { OrderBook } from './order-book';
 
 interface GeminiContract {
   instrumentSymbol: string;
@@ -28,6 +29,7 @@ export function GeminiLiveMarkets() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [type, setType] = useState('active');
   const [loading, setLoading] = useState(true);
+  const [expandedSymbol, setExpandedSymbol] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/gemini-pm/categories')
@@ -103,13 +105,28 @@ export function GeminiLiveMarkets() {
               {event.contracts?.length > 0 && (
                 <div className="mt-3 space-y-1">
                   {event.contracts.map(c => (
-                    <div key={c.instrumentSymbol} className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">{c.label}</span>
-                      <span className="font-mono tabular-nums text-profit">
-                        {c.prices.bestBid ? `${(parseFloat(c.prices.bestBid) * 100).toFixed(1)}¢` : '—'}
-                        {' / '}
-                        {c.prices.bestAsk ? `${(parseFloat(c.prices.bestAsk) * 100).toFixed(1)}¢` : '—'}
-                      </span>
+                    <div key={c.instrumentSymbol}>
+                      <div
+                        className="flex items-center justify-between text-xs cursor-pointer hover:bg-muted/30 rounded px-1 py-0.5 -mx-1"
+                        onClick={() => setExpandedSymbol(
+                          expandedSymbol === c.instrumentSymbol ? null : c.instrumentSymbol
+                        )}
+                      >
+                        <span className="text-muted-foreground">{c.label}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono tabular-nums text-profit">
+                            {c.prices.bestBid ? `${(parseFloat(c.prices.bestBid) * 100).toFixed(1)}¢` : '—'}
+                            {' / '}
+                            {c.prices.bestAsk ? `${(parseFloat(c.prices.bestAsk) * 100).toFixed(1)}¢` : '—'}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {expandedSymbol === c.instrumentSymbol ? '▲' : '▼'}
+                          </span>
+                        </div>
+                      </div>
+                      {expandedSymbol === c.instrumentSymbol && (
+                        <OrderBook symbol={c.instrumentSymbol} />
+                      )}
                     </div>
                   ))}
                 </div>
