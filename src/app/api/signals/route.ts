@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { tradeSignals } from '@/lib/schema';
 import { desc, eq } from 'drizzle-orm';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const limit = parseInt(searchParams.get('limit') ?? '50');

@@ -13,7 +13,8 @@
     "db:studio": "dotenv-cli -e .env.local -- drizzle-kit studio",
     "agent:run": "tsx --env-file=.env.local scripts/run-cycle.ts",
     "agent:check": "tsx --env-file=.env.local scripts/check-db.ts",
-    "agent:clear": "tsx --env-file=.env.local scripts/clear-db.ts"
+    "agent:clear": "tsx --env-file=.env.local scripts/clear-db.ts",
+    "seed:demo": "tsx --env-file=.env.local scripts/seed-demo.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",

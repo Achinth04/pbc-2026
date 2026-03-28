@@ -36,7 +36,7 @@ function extractKeywords(text: string): Set<string> {
   return new Set(
     text.toLowerCase()
       .split(/\W+/)
-      .filter(w => w.length >= 4 && !STOPWORDS.has(w))
+      .filter(w => w.length >= 3 && !STOPWORDS.has(w))
   );
 }
 
@@ -79,11 +79,8 @@ export async function GET() {
     const pairs: ComparePair[] = [];
 
     for (const event of geminiRes.data) {
-      // Gemini uses named-outcome contracts (team names, player names), not YES/NO.
-      // Limit to 2-contract binary events for meaningful 1:1 price comparison.
-      if (event.contracts.length !== 2) continue;
-
-      // Use contract[0] as the primary outcome to price.
+      // Use first contract as the primary outcome to price.
+      if (event.contracts.length === 0) continue;
       const primaryContract = event.contracts[0];
 
       // Derive mid price from buy/sell quotes; fall back to lastTradePrice.

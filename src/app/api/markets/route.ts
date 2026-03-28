@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { markets } from '@/lib/schema';
 import { eq, desc } from 'drizzle-orm';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const source = searchParams.get('source'); // 'gemini' | 'polymarket' | null (all)
