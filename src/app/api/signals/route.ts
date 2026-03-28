@@ -19,5 +19,5 @@ export async function GET(request: Request) {
     },
   });
 
-  return NextResponse.json(rows);
+  return NextResponse.json(rows, { headers: { 'Cache-Control': 'no-store' } });
 }

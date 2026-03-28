@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { TrendingUp } from 'lucide-react';
 
 export function EquityCurve() {
-  const [trades, setTrades] = useState<Array<{ createdAt: string; sizeUsd: number; realizedPnl: number | null }>>([]);
+  const [trades, setTrades] = useState<Array<{ createdAt: string; sizeUsd: number; realizedPnl: number | null; unrealizedPnl: number | null }>>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchTrades = useCallback(() => {
@@ -26,21 +26,24 @@ export function EquityCurve() {
   // API returns newest-first — reverse so cumulative sum runs oldest→newest
   const chronological = [...trades].reverse();
 
-  const rawData = chronological.reduce<Array<{ time: string; value: number }>>((acc, t) => {
-    const prev = acc[acc.length - 1]?.value ?? 1000;
-    const date = new Date(t.createdAt).toISOString().slice(0, 10);
-    // Settled trades: use realizedPnl (net profit/loss)
-    // Open trades: show capital deployed as negative (money at work)
-    const impact = t.realizedPnl !== null ? t.realizedPnl : -t.sizeUsd;
-    acc.push({ time: date, value: Math.max(0, prev + impact) });
-    return acc;
-  }, []);
+  // Build intraday equity curve using Unix timestamps (seconds) for resolution
+  const startTs = chronological.length > 0
+    ? Math.floor(new Date(chronological[0].createdAt).getTime() / 1000) - 3600
+    : Math.floor(Date.now() / 1000);
 
-  // Keep only last point per day
-  const seen = new Set<string>();
-  const chartData = [...rawData].reverse()
-    .filter(d => { if (seen.has(d.time)) return false; seen.add(d.time); return true; })
-    .reverse();
+  const rawData = chronological.reduce<Array<{ time: number; value: number }>>(
+    (acc, t) => {
+      const prev = acc[acc.length - 1]?.value ?? 1000;
+      const ts = Math.floor(new Date(t.createdAt).getTime() / 1000);
+      // Settled: add realized P&L. Open: zero impact (capital at work).
+      const impact = t.realizedPnl !== null ? t.realizedPnl : 0;
+      acc.push({ time: ts, value: Math.max(0, prev + impact) });
+      return acc;
+    },
+    [{ time: startTs, value: 1000 }],
+  );
+
+  const chartData = rawData;
 
   return (
     <Card className="bg-card border-border">

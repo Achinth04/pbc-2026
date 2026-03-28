@@ -14,12 +14,15 @@ export async function GET() {
     db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') }),
   ]);
 
-  return NextResponse.json({
-    totalTrades: tradeCount[0]?.count ?? 0,
-    exposure: Number(positionData[0]?.totalExposure ?? 0),
-    openPositions: positionData[0]?.openCount ?? 0,
-    agentRunCount: runData[0]?.count ?? 0,
-    totalPnl: Number(pnlData[0]?.totalPnl ?? 0),
-    mode: config?.mode ?? 'paper',
-  });
+  return NextResponse.json(
+    {
+      totalTrades: tradeCount[0]?.count ?? 0,
+      exposure: Number(positionData[0]?.totalExposure ?? 0),
+      openPositions: positionData[0]?.openCount ?? 0,
+      agentRunCount: runData[0]?.count ?? 0,
+      totalPnl: Number(pnlData[0]?.totalPnl ?? 0),
+      mode: config?.mode ?? 'paper',
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

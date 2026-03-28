@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { DashboardStats } from '@/components/dashboard/stats';
 import { AgentStatusCard } from '@/components/dashboard/agent-status';
 import { RecentSignalsTable } from '@/components/dashboard/recent-signals';

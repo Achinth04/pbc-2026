@@ -5,7 +5,7 @@ import { createChart, ColorType, AreaSeries, type IChartApi, type ISeriesApi, ty
 import { getChartTheme } from '@/lib/chart-theme';
 
 interface LWAreaChartProps {
-  data: { time: string; value: number }[];
+  data: { time: string | number; value: number }[];
   height?: number;
   color?: string;
 }
