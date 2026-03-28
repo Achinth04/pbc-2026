@@ -19,7 +19,7 @@ export async function DashboardStats() {
   return (
     <div className="grid grid-cols-3 gap-4">
       {stats.map(stat => (
-        <Card key={stat.label} className="bg-gray-800 border-gray-700">
+        <Card key={stat.label} className="bg-gray-900 border-gray-800">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-medium text-gray-400 uppercase tracking-wider">
               {stat.label}
