@@ -25,12 +25,12 @@ export async function runAgentCycle(): Promise<{ runId: string; tradesExecuted: 
     const config = await db.query.agentConfig.findFirst({ where: eq(agentConfig.id, 'default') });
     log('INIT', `bankroll=$${config?.bankroll ?? 1000}, kellyMult=${config?.kellyMultiplier ?? 0.5}`);
 
-    // STEP 1: Ingest news
+    // STEP 1: Ingest news from NewsAPI + RSS (BBC, Reuters, AP)
     log('STEP 1', 'ingesting news...');
     const newsCount = await ingestNews();
     log('STEP 1', `saved ${newsCount} new articles`);
 
-    // STEP 2: Fetch markets from Gemini (analytics) + Polymarket (trading)
+    // STEP 2: Fetch markets from Gemini PM API + Polymarket Gamma API
     // Gemini PM has no execution API — markets stored for analytics/dashboard only.
     // All matching, signals, and trades use Polymarket markets exclusively.
     log('STEP 2', 'fetching markets (Gemini analytics + Polymarket trading)...');
