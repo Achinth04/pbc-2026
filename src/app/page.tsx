@@ -5,6 +5,7 @@ import { DashboardStats } from '@/components/dashboard/stats';
 import { AgentStatusCard } from '@/components/dashboard/agent-status';
 import { RecentSignalsTable } from '@/components/dashboard/recent-signals';
 import { EquityCurve } from '@/components/dashboard/equity-curve';
+import { CalibrationChart } from '@/components/dashboard/calibration-chart';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
@@ -22,6 +23,7 @@ export default function DashboardPage() {
           <RecentSignalsTable />
         </Suspense>
         <EquityCurve />
+        <CalibrationChart />
       </div>
     </div>
   );
