@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, TrendingUp, ArrowLeftRight, Bot, FlaskConical, Scale } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, ArrowLeftRight, Bot, FlaskConical, Scale, Zap } from 'lucide-react';
 
 const links = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/markets', label: 'Markets', icon: TrendingUp },
   { href: '/compare', label: 'Compare', icon: Scale },
   { href: '/trades', label: 'Trades', icon: ArrowLeftRight },
+  { href: '/signals', label: 'Signals', icon: Zap },
   { href: '/agent', label: 'Agent', icon: Bot },
   { href: '/backtest', label: 'Backtest', icon: FlaskConical },
 ];
